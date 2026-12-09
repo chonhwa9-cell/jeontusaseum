@@ -1341,6 +1341,7 @@ function bindInkCanvases() {
           if (res.changed) { strokes = res.next; drawStrokes(canvas, strokes); }
         } else if (cur) {
           const prev = cur.pts[cur.pts.length - 1];
+          if (Math.hypot((pNorm[0]-prev[0])*r.width, (pNorm[1]-prev[1])*r.height) < 2.2) continue;
           cur.pts.push(pNorm);
           drawIncrementalSeg(canvas, cur, prev, pNorm, r);
         }
@@ -1436,6 +1437,7 @@ function bindInkCanvases() {
       for (let i = 0; i < list.length; i++) {
         const pNorm = ptWithRect(list[i], r);
         const prev = cur.pts[cur.pts.length - 1];
+        if (Math.hypot((pNorm[0]-prev[0])*r.width, (pNorm[1]-prev[1])*r.height) < 2.2) continue;
         cur.pts.push(pNorm);
         drawIncrementalSeg(pad, cur, prev, pNorm, r);
       }
