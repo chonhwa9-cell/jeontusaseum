@@ -1138,19 +1138,17 @@ const INK_PRESETS = {
 let activePen = 'red';
 let penOnlyMode = true;
 let copyPenColor = '#0f172a';
-window._bdLastPenTs = 0;
+window._bdLastPenDrawTs = 0;
+window._bdLastInputType = '';
 if (!window._bdPalmGuardBound) {
   window._bdPalmGuardBound = true;
   document.addEventListener('pointerdown', ev => {
-    if (ev.pointerType === 'pen') window._bdLastPenTs = Date.now();
-  }, true);
-  document.addEventListener('pointermove', ev => {
-    if (ev.pointerType === 'pen' && (ev.buttons > 0 || ev.pressure > 0)) window._bdLastPenTs = Date.now();
+    window._bdLastInputType = ev.pointerType || '';
   }, true);
   document.addEventListener('click', ev => {
-    if (Date.now() - (window._bdLastPenTs || 0) < 450) {
+    if (window._bdLastInputType === 'touch' && Date.now() - (window._bdLastPenDrawTs || 0) < 450) {
       const targetBtn = ev.target && ev.target.closest ? ev.target.closest('.copy-select-btn, .main-tab') : null;
-      if (targetBtn && ev.pointerType !== 'pen') {
+      if (targetBtn) {
         ev.preventDefault();
         ev.stopPropagation();
       }
@@ -1355,6 +1353,7 @@ function bindInkCanvases() {
       if (drawing && activePointerId !== null && ev.pointerId !== activePointerId) return;
       ev.preventDefault();
       try{pad.setPointerCapture(ev.pointerId);}catch(e){}
+      if (ev.pointerType === 'pen') window._bdLastPenDrawTs = Date.now();
       drawing = true; activePointerId = ev.pointerId;
       cur = {color:copyPenColor,width:2.3,alpha:0.95,pts:[pt(ev)]};
       strokes.push(cur);
@@ -1364,6 +1363,7 @@ function bindInkCanvases() {
       if (!drawing || !cur || ev.pointerId !== activePointerId) return;
       if (penOnlyMode && ev.pointerType === 'touch') return;
       if (ev.buttons === 0 || (ev.pointerType === 'pen' && ev.pressure === 0)) { end(ev); return; }
+      if (ev.pointerType === 'pen') window._bdLastPenDrawTs = Date.now();
       ev.preventDefault();
       cur.pts.push(pt(ev));
       drawStrokes(pad, strokes);
