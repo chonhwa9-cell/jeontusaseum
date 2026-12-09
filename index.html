@@ -46,13 +46,15 @@
     body.theme-dark .bd-table-wrap th { background: #0f172a; color: #f8fafc; border-color: #475569; }
     body.theme-dark .bd-table-wrap td { border-color: #475569; }
     .q-ink-wrap.ink-active, .q-ink-wrap.ink-active * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-    .q-ink-wrap.ink-active.pen-only .q-ink-canvas { touch-action: pan-y; }
+    .q-ink-wrap.ink-active .q-ink-canvas { touch-action: none !important; }
 
-    /* 손글씨 필사 줄노트 캔버스 */
+    /* 손글씨 필사 줄노트 캔버스 및 오터치·선택 방지 */
+    .no-select-ui, .no-select-ui * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    .no-select-ui textarea, .no-select-ui input { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
     .copy-pad-section, .copy-pad-section * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-    .copy-pad-wrap { position: relative; background-image: repeating-linear-gradient(to bottom, transparent 0px, transparent 35px, #cbd5e1 35px, #cbd5e1 36px); background-color: #fffef9; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-    .copy-pad-canvas { width: 100%; height: 360px; display: block; touch-action: none; cursor: crosshair; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-    .copy-pad-wrap.pen-only .copy-pad-canvas { touch-action: pan-y; }
+    .copy-pad-wrap { position: relative; background-image: repeating-linear-gradient(to bottom, transparent 0px, transparent 35px, #cbd5e1 35px, #cbd5e1 36px); background-color: #fffef9; touch-action: none !important; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    .copy-pad-canvas { width: 100%; height: 360px; display: block; touch-action: none !important; cursor: crosshair; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    body.pad-scroll-lock { overflow: hidden !important; touch-action: none !important; overscroll-behavior: none; }
 
     /* A4 3모드 인쇄 전용 */
     #bdPrintSheet { display: none; }
@@ -892,7 +894,7 @@ function renderEssayTab() {
   const ss = String(state.essayTimerSec % 60).padStart(2, '0');
 
   return `
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 no-select-ui">
       <!-- 좌측 논제 목록 -->
       <aside class="lg:col-span-4 space-y-2">
         <div class="bg-emerald-950 text-white rounded-2xl p-4">
@@ -1070,6 +1072,7 @@ function renderCopyingTab() {
                   <button type="button" data-cpcolor="#2563eb" class="cp-color-btn px-2 py-1 rounded bg-blue-600 text-white font-bold">파랑</button>
                   <button type="button" data-cpcolor="#e11d48" class="cp-color-btn px-2 py-1 rounded bg-rose-600 text-white font-bold">빨강</button>
                   <button type="button" id="copyPadPenOnlyBtn" class="px-2 py-1 rounded-lg font-bold bg-emerald-800 text-white">🖐️ 펜전용 ON</button>
+                  <button type="button" id="copyPadLockBtn" class="px-2 py-1 rounded-lg font-bold bg-white text-slate-700 border border-slate-300">🔓 화면고정</button>
                 </div>
                 <div class="flex gap-1.5">
                   <button type="button" id="copyPadUndoBtn" class="px-2.5 py-1 rounded-lg bg-slate-100 border font-bold">↩ 되돌리기</button>
@@ -1135,6 +1138,25 @@ const INK_PRESETS = {
 let activePen = 'red';
 let penOnlyMode = true;
 let copyPenColor = '#0f172a';
+window._bdLastPenTs = 0;
+if (!window._bdPalmGuardBound) {
+  window._bdPalmGuardBound = true;
+  document.addEventListener('pointerdown', ev => {
+    if (ev.pointerType === 'pen') window._bdLastPenTs = Date.now();
+  }, true);
+  document.addEventListener('pointermove', ev => {
+    if (ev.pointerType === 'pen' && (ev.buttons > 0 || ev.pressure > 0)) window._bdLastPenTs = Date.now();
+  }, true);
+  document.addEventListener('click', ev => {
+    if (Date.now() - (window._bdLastPenTs || 0) < 450) {
+      const targetBtn = ev.target && ev.target.closest ? ev.target.closest('.copy-select-btn, .main-tab') : null;
+      if (targetBtn && ev.pointerType !== 'pen') {
+        ev.preventDefault();
+        ev.stopPropagation();
+      }
+    }
+  }, true);
+}
 function loadInk(key) { try { return JSON.parse(localStorage.getItem(key) || '{}'); } catch(e) { return {}; } }
 function saveInk(key, m) { try { localStorage.setItem(key, JSON.stringify(m)); } catch(e) {} }
 
@@ -1288,6 +1310,32 @@ function bindInkCanvases() {
       syncCopyPenUI();
       showToast(penOnlyMode ? '🖐️ 펜전용 ON (손바닥 무시 · 애플펜슬 전용)' : '🖐️ 펜전용 OFF (손가락 필기 가능)');
     };
+
+    const lockBtn = document.getElementById('copyPadLockBtn');
+    function syncLockUI() {
+      const locked = document.body.classList.contains('pad-scroll-lock');
+      if (lockBtn) {
+        lockBtn.textContent = locked ? '🔒 화면고정 ON' : '🔓 화면고정';
+        lockBtn.className = `px-2 py-1 rounded-lg font-bold ${locked ? 'bg-amber-500 text-slate-950' : 'bg-white text-slate-700 border border-slate-300'}`;
+      }
+    }
+    syncLockUI();
+    if (lockBtn) lockBtn.onclick = () => {
+      document.body.classList.toggle('pad-scroll-lock');
+      syncLockUI();
+      showToast(document.body.classList.contains('pad-scroll-lock') ? '🔒 화면고정 ON (스크롤 완전 잠금)' : '🔓 화면고정 OFF');
+    };
+
+    // iOS Safari 스크롤 및 줌 원천 차단
+    const blockTouchScroll = ev => {
+      if (penOnlyMode || ev.target === pad) ev.preventDefault();
+    };
+    pad.addEventListener('touchstart', blockTouchScroll, { passive: false });
+    pad.addEventListener('touchmove', blockTouchScroll, { passive: false });
+    if (padWrap) {
+      padWrap.addEventListener('touchstart', blockTouchScroll, { passive: false });
+      padWrap.addEventListener('touchmove', blockTouchScroll, { passive: false });
+    }
 
     let drawing = false, cur = null, activePointerId = null;
     const pt = ev => { const r = pad.getBoundingClientRect(); return [Math.max(0,Math.min(1,(ev.clientX-r.left)/Math.max(1,r.width))), Math.max(0,Math.min(1,(ev.clientY-r.top)/Math.max(1,r.height)))]; };
