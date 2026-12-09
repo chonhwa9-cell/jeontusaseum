@@ -1,0 +1,1577 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#064e3b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="전투사슴" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <title>🦌 전투사슴 — 대전시 본청 전입시험 통합 PWA v2.0</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap');
+    :root { --q-font-size: 16px; --q-line-height: 1.78; }
+    body { font-family: 'Noto Sans KR', 'Inter', -apple-system, sans-serif; background: #f1f5f9; color: #0f172a; -webkit-font-smoothing: antialiased; }
+    body.font-md { --q-font-size: 18px; --q-line-height: 1.85; }
+    body.font-lg { --q-font-size: 20px; --q-line-height: 1.92; }
+    .q-text { font-size: var(--q-font-size); line-height: var(--q-line-height); }
+    body.theme-sepia { background: #f6f1e3; color: #292524; }
+    body.theme-sepia .bg-white { background: #fcf9f2 !important; }
+    body.theme-dark { background: #0f172a; color: #e2e8f0; }
+    body.theme-dark .bg-white { background: #1e293b !important; color: #f1f5f9 !important; border-color: #334155 !important; }
+    body.theme-dark .bg-slate-50 { background: #0f172a !important; color: #e2e8f0 !important; border-color: #334155 !important; }
+    body.theme-dark .text-slate-900, body.theme-dark .text-slate-800 { color: #f8fafc !important; }
+    body.theme-dark .text-slate-700, body.theme-dark .text-slate-600 { color: #cbd5e1 !important; }
+    body.theme-dark .border-slate-200 { border-color: #334155 !important; }
+    .tab-scroll::-webkit-scrollbar { height: 4px; }
+    .tab-scroll::-webkit-scrollbar-thumb { background: #6ee7b7; border-radius: 9999px; }
+
+    /* 패드 직접 필기 오버레이 */
+    .q-ink-wrap { position: relative; }
+    .q-ink-canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0.9rem; pointer-events: none; z-index: 15; }
+    .q-ink-wrap.ink-active { outline: 2.5px solid #10b981; outline-offset: 2px; border-radius: 0.9rem; }
+    .q-ink-wrap.ink-active .q-ink-canvas { pointer-events: auto; touch-action: none; cursor: crosshair; }
+
+    
+    /* NCS 표 스타일 */
+    .bd-table-wrap { overflow-x: auto; margin-top: 0.5rem; }
+    .bd-table-wrap table { width: 100%; border-collapse: collapse; font-size: 0.85rem; background: #fff; }
+    .bd-table-wrap th, .bd-table-wrap td { border: 1px solid #cbd5e1; padding: 0.45rem 0.6rem; text-align: left; vertical-align: middle; }
+    .bd-table-wrap th { background: #f1f5f9; font-weight: 800; color: #0f172a; text-align: center; }
+    body.theme-dark .bd-table-wrap table { background: #1e293b; color: #f1f5f9; }
+    body.theme-dark .bd-table-wrap th { background: #0f172a; color: #f8fafc; border-color: #475569; }
+    body.theme-dark .bd-table-wrap td { border-color: #475569; }
+    .q-ink-wrap.ink-active { -webkit-user-select: none; user-select: none; }
+    .q-ink-wrap.ink-active.pen-only .q-ink-canvas { touch-action: pan-y; }
+
+    /* 손글씨 필사 줄노트 캔버스 */
+    .copy-pad-wrap { position: relative; background-image: repeating-linear-gradient(to bottom, transparent 0px, transparent 35px, #cbd5e1 35px, #cbd5e1 36px); background-color: #fffef9; }
+    .copy-pad-canvas { width: 100%; height: 360px; display: block; touch-action: none; cursor: crosshair; }
+
+    /* A4 3모드 인쇄 전용 */
+    #bdPrintSheet { display: none; }
+    @media print {
+      @page { size: A4; margin: 11mm 10mm; }
+      body > *:not(#bdPrintSheet) { display: none !important; }
+      body { background: #fff !important; color: #0f172a !important; margin: 0 !important; }
+      #bdPrintSheet { display: block !important; font-family: 'Noto Sans KR', sans-serif; color: #0f172a; }
+      .bdp-head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #064e3b; padding-bottom: 6px; margin-bottom: 12px; }
+      .bdp-title { font-size: 14pt; font-weight: 900; color: #064e3b; }
+      .bdp-meta { font-size: 8.6pt; color: #475569; }
+      .bdp-grid-2col { column-count: 2; column-gap: 15px; column-rule: 1px solid #cbd5e1; }
+      .bdp-item { break-inside: avoid; border: 1px solid #cbd5e1; border-radius: 7px; padding: 9px 11px; margin-bottom: 10px; }
+      .bdp-qhead { display: flex; justify-content: space-between; font-size: 8.3pt; color: #475569; border-bottom: 1px solid #f1f5f9; padding-bottom: 3px; margin-bottom: 5px; }
+      .bdp-stmt { font-size: 10pt; font-weight: 700; line-height: 1.6; margin-bottom: 6px; white-space: pre-wrap; }
+      .bdp-scratch { min-height: 76px; margin-top: 7px; border: 1px dashed #94a3b8; border-radius: 5px; padding: 4px 7px; font-size: 8pt; color: #94a3b8; }
+      .bdp-ans { margin-top: 7px; padding: 6px 8px; background: #f8fafc; border-left: 3px solid #059669; font-size: 8.8pt; line-height: 1.5; white-space: pre-wrap; }
+      .bdp-copy-lines { border-bottom: 1px solid #94a3b8; height: 28px; margin-bottom: 4px; }
+      .bdp-grid-2col .bdp-scratch { display: none; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-emerald-950 text-white text-sm font-bold px-4 py-2.5 rounded-xl shadow-xl border border-emerald-700"></div>
+
+  <!-- 🔒 자동 입장 PIN 락 모달 (7231 · 꼬꼬/돌격 통일 규격) -->
+  <div id="pinModal" class="fixed inset-0 z-[9999] bg-emerald-950/95 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 text-center border border-emerald-200">
+      <div class="text-4xl mb-2">🦌🔒</div>
+      <h2 class="text-lg font-extrabold text-slate-900">전투사슴 보안 잠금</h2>
+      <p class="text-xs text-slate-500 mt-1">대전시 본청 전입시험 전용 · 4자리 PIN 입력<br/>(인증된 기기 자동 기억)</p>
+      <div id="pinDots" class="flex justify-center gap-3 my-5">
+        <span class="w-4 h-4 rounded-full border-2 border-slate-300 bg-white"></span>
+        <span class="w-4 h-4 rounded-full border-2 border-slate-300 bg-white"></span>
+        <span class="w-4 h-4 rounded-full border-2 border-slate-300 bg-white"></span>
+        <span class="w-4 h-4 rounded-full border-2 border-slate-300 bg-white"></span>
+      </div>
+      <p id="pinError" class="text-xs text-rose-600 font-semibold h-4 mb-2"></p>
+      <div class="grid grid-cols-3 gap-2.5 max-w-[230px] mx-auto">
+        <button type="button" data-pin="1" class="pin-key py-3 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-lg text-slate-800">1</button>
+        <button type="button" data-pin="2" class="pin-key py-3 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-lg text-slate-800">2</button>
+        <button type="button" data-pin="3" class="pin-key py-3 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-lg text-slate-800">3</button>
+        <button type="button" data-pin="4" class="pin-key py-3 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-lg text-slate-800">4</button>
+        <button type="button" data-pin="5" class="pin-key py-3 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-lg text-slate-800">5</button>
+        <button type="button" data-pin="6" class="pin-key py-3 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-lg text-slate-800">6</button>
+        <button type="button" data-pin="7" class="pin-key py-3 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-lg text-slate-800">7</button>
+        <button type="button" data-pin="8" class="pin-key py-3 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-lg text-slate-800">8</button>
+        <button type="button" data-pin="9" class="pin-key py-3 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-lg text-slate-800">9</button>
+        <button type="button" id="pinClearBtn" class="py-3 rounded-xl bg-slate-200 hover:bg-slate-300 font-semibold text-xs text-slate-700">초기화</button>
+        <button type="button" data-pin="0" class="pin-key py-3 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-lg text-slate-800">0</button>
+        <button type="button" id="pinBackBtn" class="py-3 rounded-xl bg-slate-200 hover:bg-slate-300 font-semibold text-xs text-slate-700">⌫</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-emerald-950 text-white shadow-md border-b border-emerald-900">
+    <div class="max-w-6xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <span class="text-2xl">🦌</span>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight">전투사슴</h1>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-400/30">v2.0 대전시 전입</span>
+          </div>
+          <p class="text-[11px] text-emerald-200/80 hidden sm:block">NCS 적성 · 대전시 정책논술 · 2027 대전시정 전문가 · 타이핑/손글씨 필사</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <div class="inline-flex rounded-lg bg-emerald-900 p-0.5 border border-emerald-800">
+          <button type="button" id="modeInstantBtn" class="px-2 py-1 rounded-md text-xs font-bold bg-emerald-400 text-slate-950">⚡ 즉시채점</button>
+          <button type="button" id="modeBatchBtn" class="px-2 py-1 rounded-md text-xs font-bold text-emerald-200">📝 일괄채점</button>
+        </div>
+        <div class="inline-flex rounded-lg bg-emerald-900 p-0.5 border border-emerald-800">
+          <button type="button" data-font="sm" class="font-btn px-2 py-1 rounded-md text-xs font-bold bg-emerald-700 text-white">가</button>
+          <button type="button" data-font="md" class="font-btn px-2 py-1 rounded-md text-xs font-bold text-emerald-200">가+</button>
+          <button type="button" data-font="lg" class="font-btn px-2 py-1 rounded-md text-xs font-bold text-emerald-200">가++</button>
+        </div>
+        <button type="button" id="openDailyLogBtn" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-xs font-bold text-emerald-100 flex items-center gap-1">
+          <span>📅</span><span id="headerDailyBadge">오늘 0건</span>
+        </button>
+        <button type="button" id="openPrintModalBtn" class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-xs font-bold text-sky-100">🖨️ 인쇄</button>
+        <button type="button" id="openResetModalBtn" class="px-2.5 py-1.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-xs font-bold text-indigo-100">🔄 새 회독</button>
+        <button type="button" id="themeCycleBtn" class="px-2 py-1.5 rounded-lg bg-emerald-900 hover:bg-emerald-800 border border-emerald-700 text-xs font-bold">☀️</button>
+        <button type="button" id="forceUpdateAppBtn" class="px-2 py-1.5 rounded-lg bg-emerald-900 hover:bg-emerald-800 border border-emerald-700 text-xs font-bold text-emerald-200">⚡갱신</button>
+        <button type="button" id="openPinBtn" class="px-2 py-1.5 rounded-lg bg-emerald-900 hover:bg-emerald-800 border border-emerald-700 text-xs font-bold text-amber-300">🔒 PIN</button>
+      </div>
+    </div>
+
+    <!-- Main 5 Navigation Tabs -->
+    <nav class="bg-emerald-900/90 border-t border-emerald-800">
+      <div class="max-w-6xl mx-auto px-2 sm:px-5 flex gap-1.5 overflow-x-auto tab-scroll py-1.5" id="mainNav">
+        <button type="button" data-tab="ncs" class="main-tab shrink-0 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold bg-amber-400 text-slate-950">🎯 1. NCS형</button>
+        <button type="button" data-tab="essay" class="main-tab shrink-0 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold text-emerald-100 hover:bg-emerald-800">✍️ 2. 논술형</button>
+        <button type="button" data-tab="daejeon" class="main-tab shrink-0 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold text-emerald-100 hover:bg-emerald-800">🏙️ 3. 대전시 전문가</button>
+        <button type="button" data-tab="copying" class="main-tab shrink-0 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold text-emerald-100 hover:bg-emerald-800">📖 4. 필사형 자료</button>
+        <button type="button" data-tab="radar" class="main-tab shrink-0 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold text-emerald-100 hover:bg-emerald-800 flex items-center gap-1.5">
+          <span>📡 오답레이더</span>
+          <span id="radarBadge" class="px-1.5 py-0.5 text-[10px] rounded-full bg-rose-500 text-white font-extrabold">0</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <main id="appMain" class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-5 py-5"></main>
+
+  <!-- 인쇄 전용 컨테이너 -->
+  <div id="bdPrintSheet"></div>
+
+  <!-- 🖨️ 3모드 인쇄 모달 -->
+  <div id="printModal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden">
+      <div class="px-5 py-4 bg-emerald-50 border-b border-emerald-100 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-extrabold text-emerald-950">🖨️ 전투사슴 A4 시험지·필사지 인쇄</h3>
+          <p id="printModalInfo" class="text-xs text-emerald-700 mt-0.5">현재 탭에 맞춰 A4 용지·PDF로 출력합니다.</p>
+        </div>
+        <button type="button" id="closePrintModalBtn" class="w-8 h-8 rounded-lg text-emerald-700 hover:bg-emerald-100 font-bold text-lg">✕</button>
+      </div>
+      <div class="p-5 space-y-3">
+        <button type="button" id="print1ColBtn" class="w-full text-left p-3.5 rounded-xl border-2 border-emerald-400 bg-emerald-50/60 hover:bg-emerald-50 transition">
+          <div class="text-sm font-extrabold text-emerald-950">✍️ 1단 문제지 / 필사지 / 논술답안지 인쇄</div>
+          <div class="text-[11px] text-emerald-800 mt-0.5">현재 탭(NCS·시정퀴즈·논술·필사)에 맞춘 손풀이·필사 여백 A4 출력</div>
+        </button>
+        <button type="button" id="print2ColBtn" class="w-full text-left p-3.5 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition">
+          <div class="text-sm font-extrabold text-slate-900">📰 2단 실전 시험지 인쇄 (NCS·시정퀴즈)</div>
+          <div class="text-[11px] text-slate-600 mt-0.5">정답 숨김 · 종이 절약형 2단 시험지</div>
+        </button>
+        <button type="button" id="printReviewBtn" class="w-full text-left p-3.5 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/50 transition">
+          <div class="text-sm font-extrabold text-indigo-950">📑 정답·해설·모범답안 포함 복습지 인쇄</div>
+          <div class="text-[11px] text-indigo-700 mt-0.5">정답과 해설(또는 논술 모범답안)까지 함께 출력</div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🔄 새 회독 모달 -->
+  <div id="resetModal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden">
+      <div class="px-5 py-4 bg-blue-50 border-b border-blue-100 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-extrabold text-blue-950">🔄 새 회독 시작 (마킹만 비우기)</h3>
+          <p class="text-xs text-blue-700 mt-0.5">누적 오답·논술 작성본·필사 완료 기록은 영구 보존됩니다.</p>
+        </div>
+        <button type="button" id="closeResetModalBtn" class="w-8 h-8 rounded-lg text-blue-700 hover:bg-blue-100 font-bold text-lg">✕</button>
+      </div>
+      <div class="p-5 space-y-3">
+        <div id="resetStatsBox" class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1"></div>
+        <button type="button" id="resetAnswersBtn" class="w-full text-left p-3.5 rounded-xl border-2 border-blue-400 bg-blue-50/60 hover:bg-blue-50 transition">
+          <div class="text-sm font-extrabold text-blue-950">🔄 객관식(NCS·대전시정) 마킹만 백지화</div>
+          <div class="text-[11px] text-blue-800 mt-0.5">오답레이더·일일 기록·논술 답안·필사 기록은 100% 보존</div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 📅 일일 학습 기록 모달 -->
+  <div id="dailyLogModal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden">
+      <div class="px-5 py-4 bg-emerald-950 text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-extrabold">📅 전투사슴 일일 학습 기록 &amp; 스트릭</h3>
+          <p class="text-xs text-emerald-200 mt-0.5">NCS·시정퀴즈·논술·필사 일일 누적 기록</p>
+        </div>
+        <button type="button" id="closeDailyLogModalBtn" class="w-8 h-8 rounded-lg text-emerald-200 hover:bg-emerald-900 font-bold text-lg">✕</button>
+      </div>
+      <div id="dailyLogModalBody" class="p-5 max-h-[70vh] overflow-y-auto space-y-3"></div>
+    </div>
+  </div>
+
+  <footer class="bg-white border-t border-slate-200 py-3 px-4 text-center text-xs text-slate-500">
+    🦌 전투사슴 v2.0 · 대전광역시 본청 전입시험 전용 (자동 PIN락 · 패드 필기 · 3모드 인쇄 · 누적오답 영구보존)
+  </footer>
+
+<script>
+// ===================== 1. DATA: 대전시정 브리핑 · 논술 6선 · 필사 8편 =====================
+const DAEJEON_BRIEFINGS = [
+  {
+    id: 'dj-b1', cat: '예산·재정', title: '2027년 대전시 본예산안 8조 85억 원 편성 (+13.5%)',
+    date: '2026.11 제출', url: 'https://www.daejeonpress.co.kr/news/71435',
+    summary: '일반회계 6조 5,565억 원, 특별회계 1조 4,520억 원 등 총 8조 85억 원 규모(전년 7조 582억 원 대비 +9,503억 원). 민생회복·미래성장 투자를 병행하며 사회복지 분야에 3조 4,865억 원(약 43.5%)을 배정.',
+    quote: '2027년 대전시는 전년 대비 13.5% 증가한 8조 85억 원 규모의 확장 예산을 편성하여 민생경제 회복과 미래전략산업 투자를 동시에 추진하고 있다.'
+  },
+  {
+    id: 'dj-b2', cat: '국비·숙원', title: '2027년 국비 5조 원 시대 개막 & 대전의료원 본격화',
+    date: '2026.09~11', url: 'https://www.ccnnews.co.kr/news/articleView.html?idxno=414359',
+    summary: '정부 예산안에 국비 5조 원 규모가 반영되었으며, 동구 용운동 선량지구 대전의료원 설립(70억 원), 지역국립대병원 특화지원(132억 원), 대전국민안전체험관(84억 원) 등 숙원사업이 포함됨.',
+    quote: '국비 5조 원 시대 개막과 동구 선량지구 대전의료원 설립 추진은 대전의 공공의료 안전망과 지역 균형발전을 한 단계 끌어올리는 전환점이다.'
+  },
+  {
+    id: 'dj-b3', cat: '전략산업', title: '6대 핵심 전략산업 ABCD+QR 육성 로드맵',
+    date: '2025~2026', url: 'https://www.daejeon.go.kr/drh/board/boardNormalView.do?boardId=normal_0189&menuSeq=6825&ntatcSeq=1482752332',
+    summary: '우주항공(A·대전샛-1호), 바이오헬스(B), 나노·반도체(C·국가산단), 국방(D)에 양자(Q)·로봇(R)을 결합한 ABCD+QR 6대 전략산업을 중심으로 대덕특구 산·학·연·관 혁신 생태계 고도화.',
+    quote: '대전시는 우주항공·바이오·나노반도체·국방·양자·로봇으로 이어지는 ABCD+QR 6대 전략산업을 축으로 대한민국 과학수도이자 일류경제도시로의 도약을 추진 중이다.'
+  },
+  {
+    id: 'dj-b4', cat: '교통·SOC', title: '도시철도 2호선 트램 건설 2,711억 원 & 시민소통',
+    date: '2026.11', url: 'https://www.daejeon.go.kr/drh/drhStoryDaejeonView.do?boardId=blog_0001&categorySeq=291&menuSeq=1624&ntatcSeq=1526841805',
+    summary: '2027년 예산안 교통 분야 핵심으로 도시철도 2호선 트램 건설에 2,711억 원 배정. 대덕대교·온천교 등 도심 공사 구간 교통통제에 따른 시민 불편 최소화·우회소통 대책과 정림중~사정교 도로(306억)·대덕특구 동측진입로(236억) 병행.',
+    quote: '도시철도 2호선 트램은 대전의 친환경 대중교통 패러다임을 바꾸는 핵심 사업인 만큼, 공사 기간 중 과학적 교통 분산과 선제적 시민 소통이 사업 성패를 좌우한다.'
+  },
+  {
+    id: 'dj-b5', cat: '민생·자치구', title: '온통대전 2.0 (600억) & 자치구 맞춤형 사업 (37억)',
+    date: '2026.11', url: 'https://www.daejeonpress.co.kr/news/71435',
+    summary: '민생경제 회복 핵심으로 지역화폐 온통대전 2.0 발행 지원에 600억 원을 편성하고, 주민세의 지역 환원 취지를 살려 5개 자치구 생활밀착형 맞춤형 정책사업에 37억 원을 신규 편성.',
+    quote: '온통대전 2.0 지원과 주민세 기반 자치구 맞춤형 사업 신설은 광역시와 5개 자치구가 협력해 시민 체감형 민생경제를 살리는 대표적 상생 모델이다.'
+  },
+  {
+    id: 'dj-b6', cat: '국제행사·문화', title: '2027 충청권 하계세계대학경기대회(U대회) 준비',
+    date: '2026.11', url: 'https://www.timenews.co.kr/article/1748709',
+    summary: '2027 충청권 하계세계대학경기대회 운영 및 경기장 개보수에 241억 원, 융복합 특수영상 콘텐츠 클러스터 121억 원, 야구 특화거리 조성 40억 원 편성.',
+    quote: '2027 충청권 하계세계대학경기대회는 대전·세종·충남·충북이 공동 개최하는 메가 이벤트로, 일회성 행사를 넘어 광역 교통망·스포츠 인프라·도시 관광 자산으로 연결해야 한다.'
+  },
+  {
+    id: 'dj-b7', cat: '광역·행정', title: '대전·충남 초광역 협력 · 혁신도시 공공기관 2차 이전',
+    date: '2026.06~11', url: 'https://www.cctoday.co.kr/news/articleView.html?idxno=2231097',
+    summary: '민선 9기 핵심 현안으로 대전·충남 행정통합 및 초광역권 경쟁력 강화, 대전 혁신도시 공공기관 2차 이전 동력 확보, 중대범죄수사청 대전청 이전 본격화 등이 추진 중.',
+    quote: '수도권 일극 체제에 대응하기 위해 대전·충남 초광역 협력과 혁신도시 공공기관 2차 이전은 충청권 메가시티의 실질적 성장 엔진을 구축하는 필수 과제이다.'
+  },
+  {
+    id: 'dj-b8', cat: '재정·거버넌스', title: '확장 재정 시대의 성과관리 및 재정건전성 과제',
+    date: '2026.11', url: 'https://www.ohmynews.com/NWS_Web/View/at_pg.aspx?CNTN_CD=A0003288719',
+    summary: '8조 원대 예산 확대에 발맞춰 신규 사업의 지속가능성, 대규모 시설사업의 향후 유지·운영비, 민생·산업 지원 예산의 실제 소비·고용·기업성장 효과 검증이 시정 핵심 과제로 부각.',
+    quote: '예산 규모의 외형적 확대를 넘어 사업별 성과지표 관리, 중기재정계획 연계, 시민 참여형 예산 모니터링을 통해 재정 투입의 실질적 효능감을 높여야 한다.'
+  }
+];
+
+DAEJEON_BRIEFINGS.push(...[
+  {
+    "id": "BRF-3D-20261201-01",
+    "cat": "국비확보·재정협력",
+    "title": "2027년 국비 5조 1,043억 원 정부예산안 반영 및 5대 사업 94억 추가 증액 총력",
+    "date": "2026-12-01",
+    "url": "https://www.daejeonpress.co.kr/news/71482",
+    "summary": "2027년도 정부예산안에 전년(4조 8,006억) 대비 6.3%(+3,037억) 증가한 5조 1,043억 원 반영(대전의료원 70억, 트램 2,043억, 창업도시 160억, 국가연구소 NRL 2.0 100억 포함). 국회 심의 단계에서 국가반도체연구소 용역(5억)·온통대전 연계 생활경제 AI 플랫폼(50억)·국립미술품 수장보존센터(23억)·도심융합특구 앵커시설 기획(5억)·외삼~유성복합터미널 BRT(11억) 등 5개 사업 94억 원 추가 반영 건의.",
+    "quote": "정부예산안 반영과 국회 예결위 최종 확정 절차 구분(증액 시 정부 동의 필요) 및 초당적 대외협력·우선순위 설득 논리."
+  },
+  {
+    "id": "BRF-3D-20261201-02",
+    "cat": "광역교통·국가철도망",
+    "title": "제5차 국가철도망 구축계획에 CTX 서대전역 연장 등 4대 철도 노선 반영 건의",
+    "date": "2026-12-01",
+    "url": "https://www.daejeonpress.co.kr/news/71360",
+    "summary": "제5차 국가철도망 구축계획 국민의견 수렴 세미나에서 ① 충청권 광역급행철도(CTX) 서대전역 연장(정부대전청사역~서대전역), ② 동서고속선, ③ 대전문경선, ④ 대전남원선 총 4개 노선 반영 건의. 서대전역에서 호남선(일반철도)·CTX/충청권 광역철도(광역철도)·도시철도 2호선 트램(도시철도) 3중 통합 환승체계 구축 구상.",
+    "quote": "광역교통망 확충과 서대전역 주변 원도심 활성화, 충청권 초광역 경제·생활권 연계 논술 핵심 소재."
+  },
+  {
+    "id": "BRF-3D-20261201-03",
+    "cat": "에너지·산학연관협치",
+    "title": "대전시·한국에너지기술연구원·한전KDN 분산에너지 인프라 구축 3자 협약",
+    "date": "2026-12-01",
+    "url": "https://www.daejeonpress.co.kr/news/71421",
+    "summary": "민선 9기 공약인 '분산에너지 특화지역' 지정 추진을 위해 태양광·에너지저장장치(ESS)·가상발전소(VPP) 연계 지산지소형 에너지 자립체계 구축 협약 체결. 대전시(대상지 발굴·행정지원), 에너지연(기술 자문·태양광 연구 실증), 한전KDN(에너지 ICT 통합 솔루션 구축·운영) 역할 분담.",
+    "quote": "대덕특구 출연연·공기업·지자체 3자 거버넌스 모델 및 정부 공모·특화지역 지정 절차 대응."
+  },
+  {
+    "id": "BRF-3D-20261201-04",
+    "cat": "추경·재정마무리",
+    "title": "2026년 제3회 마무리 추경 1,096억 원 편성 (총예산 8조 125억 원, 12월 15일 확정 예정)",
+    "date": "2026-12-01",
+    "url": "https://www.daejeonpress.co.kr/news/71383",
+    "summary": "2026년 마지막 제3회 추가경정예산안 1,096억 원 편성으로 2026년 총예산 8조 125억 원 규모 형성. 내년도 준공 목표인 KAIST 양자팹 건설 19억 원, ETRI 마중물플라자 조성 37억 원 및 복지 등 법적·필수 경비 반영(12월 15일 시의회 최종 의결 예정).",
+    "quote": "연말 마무리 추경에서 증액 사업의 시급성·연내 집행 가능성·재원 배분 적정성 점검."
+  },
+  {
+    "id": "BRF-3D-20261204-01",
+    "cat": "국비확보·최종확정",
+    "title": "2027년도 국비 5조 5,300억 원 최종 확보 (전년 대비 +15.3%, 역대 최대·충청권 최고 증가율)",
+    "date": "2026-12-04",
+    "url": "https://www.sisajournal.com/news/articleView.html?idxno=396317",
+    "summary": "2027년도 대전시 국비가 최종 5조 5,300억 원(국고보조금 3조 600억·지방교부세 1조 3,500억·국가직접사업 1조 1,200억)으로 확정되어 전년 대비 15.3% 증가(국가 예산 증가율 12.8% 상회, 충청권 4개 시도 중 1위). 반도체 거점 연구소 타당성 조사 용역 5억 원, 국립미술품수장보존센터 대전관(옛 충남도청사) 실시설계비 23억 8,000만 원, 외삼~유성복합터미널 BRT 공사비 30억 원, 충청권 광역철도 1단계 110억 원, 도시철도 2호선 트램 2,043억 원, 창업도시 조성 160억 원(기업당 최대 4억 원), 퀀텀 플랫폼 115억 원, NRL 2.0 100억 원, 융복합 특수영상콘텐츠 클러스터 98억 원, 대전의료원 70억 원, 혼인지원금 66억 원 등 반영.",
+    "quote": "정부예산안(5조 1,043억 원) 대비 국회 심의 단계 증액 성과 분석 및 확보 국비의 적기 집행·지방비 매칭·사후 성과관리 체계."
+  },
+  {
+    "id": "BRF-3D-20261204-02",
+    "cat": "광역교통·국가철도망",
+    "title": "제5차 국가철도망 구축계획에 'CTX 서대전역 연장(5km·6,727억 원)' 공식 반영 확정",
+    "date": "2026-12-04",
+    "url": "https://www.daejeon.go.kr/drh/board/boardNormalView.do?ntatcSeq=1528018563&menuSeq=1632&boardId=normal_0189",
+    "summary": "국토교통부 『제5차 국가철도망 구축계획』에 충청권 광역급행철도(CTX) 서대전역 연장사업 공식 반영 확정(12월 2일 발표). 당초 정부대전청사 종점이던 CTX를 서대전역까지 약 5km 복선전철로 연장하고 정거장 1개소를 신설(추정 총사업비 약 6,727억 원). 호남선·충청권 광역철도 1단계·도시철도 2호선 트램 및 서대전역 복합환승센터 개발과 연계해 중·서부권 철도 서비스 격차 해소 추진.",
+    "quote": "국가계획 반영 이후 사전타당성조사·예비타당성조사 등 후속 행정절차 신속 대응 및 서대전역 복합환승센터·원도심 역세권 활성화 연계 전략."
+  },
+  {
+    "id": "BRF-3D-20261204-03",
+    "cat": "민생경제·소상공인",
+    "title": "온통대전 연말 동행소비 이벤트 (12.1.~15., 총 1억 원 지급 / 12월 한도 70만 원·캐시백 13~16%)",
+    "date": "2026-12-04",
+    "url": "https://www.daejeon.go.kr/drh/board/boardNormalView.do?ntatcSeq=1528021135&menuSeq=1632&boardId=normal_0189",
+    "summary": "영세 소상공인 매출 증대와 재방문 유도를 위해 12월 1~15일 온통대전 연말 동행소비 이벤트 추진(총 1억 원: 시민 9,300명 6,400만 원 + QR결제 가맹점주 440명 3,600만 원). 시민은 연매출 10억 원 이하 가맹점 3곳 이상 결제 및 1곳 이상 재방문, 누적 30만 원 이상 결제 시 자동 응모(학원·병의원·약국 제외). 12월 온통대전 월 충전한도 70만 원, 캐시백 일반 13%·복지대상자 16% 운영.",
+    "quote": "단순 일회성 캐시백을 넘어 '다점포 방문 + 재방문 + 영세가맹점(10억 이하) 타기팅 + QR 인프라 확산'을 결합한 행동경제학적 지역화폐 정책 설계."
+  },
+  {
+    "id": "BRF-3D-20261204-04",
+    "cat": "의회심사·재정규율",
+    "title": "대전시의회 예결특위, 2026년 제3회 추경(8조 125억 원)·기금변경안(7,695억 원) 원안 의결 및 재정 개선 주문",
+    "date": "2026-12-04",
+    "url": "https://council.daejeon.go.kr/svc/cns/BodoView.do?bbsSn=64039&pageNo=1",
+    "summary": "시의회 예산결산특별위원회(12월 2일, 제300회 제2차 정례회)가 2026년 제3회 추경안(기정 대비 +1,096억 원, 총 8조 125억 원) 및 기금운용계획변경안(+76억 원, 총 7,695억 원) 원안 의결(12월 15일 본회의 최종 의결 예정). 예결위는 명시이월 증가 및 국고보조금 반납, 직전 추경 편성 예산의 전액 삭감, 사회복지시설 종사자 인건비 정밀 산정, 지하차도 침수 예방시설 우선 설치, 난임시술비 지급 지연 해소, 시내버스 운송원가 검증 등을 집중 지적.",
+    "quote": "지방의회 예결특위 지적사항(명시이월 억제·국고보조금 반납 최소화·수요예측 정밀화)을 차년도 본예산 집행 및 행정사무감사 대응에 환류하는 재정관리 역량."
+  },
+  {
+    "id": "BRF-3D-20261207-01",
+    "cat": "광역교통·국가철도망",
+    "title": "제5차 국가철도망 구축계획 공청회안에 '충청내륙철도·대전~전주 철도' 추가 반영, 대전역·서대전역 양대 거점화",
+    "date": "2026-12-07",
+    "url": "https://www.ebaekje.co.kr/news/articleView.html?idxno=212193",
+    "summary": "12월 4일 국토교통부 '제5차 국가철도망 구축계획(2026~2035년)' 공청회 발표안에 기존 CTX 서대전역 연장(5km·6,727억 원) 외에도 ① 충청내륙철도(충남 태안~홍성~청양~공주~세종~대전, 약 146.7km, 총사업비 4조 4,725억 원)와 ② 대전~금산~전주 철도(약 65.0km, 총사업비 3조 5,000억 원)가 함께 반영됨. 대전시는 경부·호남선에 서해안·전북 내륙축을 더해 대전역·서대전역 양대 철도거점을 육성하고 충청·호남 초광역 철도교통 중심도시로 도약할 계획.",
+    "quote": "단일 시·도 사업을 넘어 충청·호남 인접 시·도 공동 건의 노선과의 광역 연계 전략 및 대전역·서대전역 이중 거점 기능 분담 구상."
+  },
+  {
+    "id": "BRF-3D-20261207-02",
+    "cat": "예산심사·광역행사재정",
+    "title": "시의회 예결특위 2027 본예산 심사 — 2027 충청권 U대회 조직위 출연금 154.6억 원(+335.2%) 및 370억 추가 부담 검증",
+    "date": "2026-12-07",
+    "url": "https://www.whitenews.kr/news/articleView.html?idxno=13808",
+    "summary": "대전시의회 예결특위(12월 3~8일 2027 본예산 심사)에서 2027 충청권 하계세계대학경기대회(U대회) 조직위원회 출연금이 2026년 35억 5,300만 원에서 2027년 154억 6,400만 원으로 119억 1,100만 원(335.2%) 급증한 점과 추가 재정부담 가능성이 집중 검증됨. 물가·임차료·장거리 수송 등으로 조직위 운영비 약 370억 원 부족이 예상되며(국비 111억 제외 지방비 259억 원, 4개 시도 균등 분담 시 시·도별 64억 7,500만 원 추가 부담 가능 → 대전 총 219억 3,900만 원 우려), 후원 목표 300억 원 대비 11월 2일 기준 확정 후원액은 142억 원(현금 12.1억, 실제 계약 완료 28.6억) 수준.",
+    "quote": "4개 시·도 공동 개최 국제메가이벤트의 국비·지방비·자체수입 재원 구조, 명예위원장·민간위원장 체제하의 행정·재정 책임성 및 긴축 재정(시간외근무수당 기준 48→38시간 축소 등) 속 사업비 중복 방지."
+  },
+  {
+    "id": "BRF-3D-20261207-03",
+    "cat": "도시재생·갈등관리·자치구협업",
+    "title": "대전역 쪽방촌 공공주택사업 정상화 전기 — 주민단체 3곳 통합협의체 출범 및 시·동구·국토부 합동 간담회",
+    "date": "2026-12-07",
+    "url": "https://www.sejongmedia.com/news/articleView.html?idxno=96489",
+    "summary": "대전역 쪽방촌(동구 정동) 공공주택지구 내 3개 주민·소유주 단체가 11월 15일 연석회의를 통해 '정동 공공주택지구 주민통합협의체 위원회'를 출범하며 소통 창구를 일원화함. 이에 12월 4일 대전시·동구·국토교통부·주민대표 20여 명이 합동 간담회를 열어 공공주택특별법상 공식 '주민대표회의' 구성 절차, 승인 신청 구비서류, 동의서 작성 방법 및 타 지역 사례를 공유하며 주거취약계층 주거안정과 사업 정상화에 착수.",
+    "quote": "장기 갈등 도시정비 사업에서 광역시(대전시)·자치구(동구)·중앙부처(국토부) 3단계 협치와 법정 주민대표기구(주민대표회의) 제도화를 통한 갈등 해소 모델."
+  },
+  {
+    "id": "BRF-3D-20261207-04",
+    "cat": "전략산업(방산)·시민참여행정",
+    "title": "시·방사청 '2026 혁신기술·장비 소개회'(방산혁신기업 32개사) 및 '2026 대전시소' 주민참여예산 연계 선순환",
+    "date": "2026-12-07",
+    "url": "https://www.daejeon.go.kr/drh/board/boardNormalView.do?boardId=normal_0189&menuSeq=6825&searchCondition=&searchKeyword=&pageIndex=1&recordCountPerPage=10&ntatcSeq=1528236947",
+    "summary": "대전시와 방위사업청이 12월 4일 대전컨벤션센터에서 각 군·국방기관·방산기업 400여 명이 참석한 '2026 혁신기술·장비 소개회'를 공동 개최하고, 우주·항공, 첨단·감시, 유도·수중 3개 분야 심층 토의로 지역기업(방산혁신기업 100 선정 대전기업 32개사)의 무기체계 시장 진입을 지원함. 같은 날 열린 '2026 대전시소 성과공유회'에서는 경제과학·문화관광·청년 3개 서포터즈 성과 공유와 우수제안 시상이 진행됐으며, 예산이 수반되는 우수제안을 주민참여예산사업으로 연계하는 정책 선순환 구조를 정립.",
+    "quote": "ABCD+QR 6대 전략산업(국방·방산)의 산·학·연·군·관 생태계 구축과, 온라인 정책제안 플랫폼(대전시소)을 주민참여예산제로 제도 연계하는 시민주권 행정 구현."
+  },
+  {
+    "id": "BRF-20261201-01",
+    "cat": "예산·재정",
+    "title": "2027년 대전시 본예산안 8조 85억 원 편성 및 민선 9기 3대 방향",
+    "date": "2026-12-01",
+    "url": "https://www.daejeonpress.co.kr/news/71435",
+    "summary": "전년 대비 13.5%(9,503억 원) 증가한 8조 85억 원(일반회계 6조 5,565억 · 특별회계 1조 4,520억) 편성. 민생회복·미래성장·시민주권 3대 방향 설정. 사회복지 3조 4,865억 원(43.5%) 최대 비중.",
+    "quote": "고정비(복지·인건비) 상승 국면에서 예산 총액보다 실제 소비·고용·시민 체감 성과를 검증하는 재정 운용 역량이 핵심."
+  },
+  {
+    "id": "BRF-20261201-02",
+    "cat": "민생·자치구협업",
+    "title": "온통대전 2.0(600억) · 자치구 맞춤형 정책사업(37억) 신규 편성",
+    "date": "2026-12-01",
+    "url": "https://www.daejeonpress.co.kr/news/71435",
+    "summary": "온통대전 2.0 발행 지원 600억 원(9월 재개 후 월 충전액 779억 원, 3월 대비 +21.0%), 초저금리 특별자금 공급 7,000억 원 확대, 주민세 지역 환원 자치구 맞춤형 정책사업 37억 원 신규 편성.",
+    "quote": "충전액 증가와 실제 소상공인 매출 증대 효과 구분 분석 및 광역-기초 자치구 상생 협업 구조 설계."
+  },
+  {
+    "id": "BRF-20261201-03",
+    "cat": "교통·갈등관리",
+    "title": "도시철도 2호선 트램 전 공구 착공 및 20개월 교통 통제 본격화",
+    "date": "2026-12-01",
+    "url": "https://www.timenews.co.kr/article/1766232",
+    "summary": "총연장 38.8km·14개 전 공구 착공 완료, 2027년 2,711억 원 편성. 2026.11.16~2028.6.30 약 20개월 주요 구간 통제 진행 중. 12월 중순 급전 방식·공사 일정·종합 교통대책 공개 예정(2030년 개통 목표).",
+    "quote": "차로 축소로 인한 시민 불편·상권 민원을 최소화하는 사전예고제, 우회 안내, 자치구 현장 협업이 논술 핵심."
+  },
+  {
+    "id": "BRF-20261201-04",
+    "cat": "미래산업·의료·체육",
+    "title": "대덕특구 전략기술·대전의료원·2027 충청권 하계U대회 투자",
+    "date": "2026-12-01",
+    "url": "https://www.daejeonpress.co.kr/news/71435",
+    "summary": "카이스트 개방형 양자팹 70억 원, 국방우주소부장 3D프린팅 공동제조센터 65억 원, 대전의료원 설립 70억 원, 2027 충청권 하계U대회 운영·시설 241억 원, 대전 기후행동 마일리지(연 최대 3만 원) 신규 도입.",
+    "quote": "R&D 성과의 지역 기업 생산·고용 연계와 국제스포츠 행사 기반 도시브랜드·교통·관광 통합 행정."
+  }
+]);
+
+const ESSAY_TOPICS = [
+  {
+    id: 'es-01', cat: '교통·시민소통', title: '도시철도 2호선 트램 공사 본격화에 따른 도심 교통혼잡 최소화 및 시민소통 전략',
+    targetLen: 1000,
+    keywords: ['도시철도 2호선 트램', '2,711억 원', '단계별 교통통제', '대중교통 환승', '자치구 협업', '선제적 사전예고제'],
+    outline: [
+      'Ⅰ. 서론: 트램 건설의 전략적 의의(친환경·순환 교통망)와 공사 기간 시민 불편 관리의 중요성',
+      'Ⅱ. 현황 및 문제점: 대덕대교·온천교 등 주요 간선축 통제에 따른 출퇴근 정체, 소상공인 매출 타격, 정보 비대칭 민원',
+      'Ⅲ. 개선방안: ① 과학적 교통분산(실시간 내비 연동·시내버스 증차·신호체계 최적화) ② 상권·현장 지원(자치구 합동 현장민원실·온통대전 연계 상권 활성화) ③ 선제적 소통(공정별 사전예고·시민참여 모니터링단)',
+      'Ⅳ. 결론: 광역시-자치구 원팀 행정을 통한 시민 공감형 트램 성공 완공 제언'
+    ],
+    modelAnswer: `[서론]\n대전 도시철도 2호선 트램은 대전의 도심 순환 교통 체계를 친환경·사람 중심으로 전환하는 핵심 숙원사업이다. 2027년 예산안에도 2,711억 원이 배정되며 전 구간 공사가 본격화되고 있다. 그러나 도심 주요 간선도로를 점유하는 트램 공사의 특성상 공사 기간 중 교통 혼잡과 인근 상권 침체 등 시민 불편이 불가피하다. 따라서 공사 공정 관리 못지않게 체계적인 교통 분산과 선제적 시민 소통 전략이 사업 성패의 핵심 과제로 대두되고 있다.\n\n[현황 및 문제점]\n최근 대덕대교와 온천교 등 주요 교량·간선축에서 차로 통제가 확대되면서 출퇴근 시간대 정체가 심화되고 있다. 첫째, 우회 경로와 공사 일정이 시민에게 충분히 사전 공유되지 못해 현장 혼선과 반복 민원이 발생하고 있다. 둘째, 공사 구간 인접 소상공인의 접근성 저하로 매출 감소 우려가 커지고 있다. 셋째, 시 본청의 광역 교통 대책과 5개 자치구의 현장 민원 대응 간 실시간 연계가 미흡할 경우 시민 체감 불편이 가중될 수 있다.\n\n[개선방안]\n첫째, 데이터 기반의 과학적 교통 분산 체계를 구축해야 한다. 민간 내비게이션·ITS(지능형교통체계)와 공사 통제 구간을 실시간 연동해 우회 경로를 자동 안내하고, 혼잡 구간 시내버스 탄력 증차 및 출퇴근 신호주기 최적화를 병행해야 한다.\n둘째, 시-자치구 합동 현장대응팀과 상권 보호 패키지를 가동해야 한다. 자치구 현장 행정 경험을 살려 구간별 전담 소통 창구를 운영하고, 온통대전 2.0 특별 캐시백 등 공사 인접 골목상권 소비 촉진책을 연계해야 한다.\n셋째, 공정 단계별 '사전예고제'와 시민 모니터링단을 정례화해 불편 사유와 완료 시점을 투명하게 공개함으로써 행정 신뢰를 확보해야 한다.\n\n[결론]\n트램 공사는 단기적 불편을 넘어 대전의 향후 50년 교통 지도를 바꾸는 투자이다. 시 본청의 거시적 기획력과 자치구의 촘촘한 현장 소통력이 결합된 적극행정을 통해, 시민 불편은 최소화하고 기대감은 극대화하는 모범적 도심 SOC 사업 모델을 완성해야 한다.`
+  },
+  {
+    id: 'es-02', cat: '예산·민생', title: '2027년 대전시 8조 예산 시대, 민생경제 회복과 재정건전성 균형 확보 방안',
+    targetLen: 1000,
+    keywords: ['8조 85억 원', '온통대전 2.0(600억)', '자치구 환원(37억)', '성과기반 예산', '중기지방재정계획'],
+    outline: [
+      'Ⅰ. 서론: 2027년 8조 85억 원(+13.5%) 확장 재정 편성 배경과 재정 운용의 딜레마',
+      'Ⅱ. 현황 및 쟁점: 민생(온통대전 600억)·복지(3.48조)·SOC 수요 급증 vs 세입 변동성 및 대규모 시설 사후 운영비 부담',
+      'Ⅲ. 균형 확보 방안: ① 지출 구조조정 및 성과기반 예산제 강화 ② 온통대전·소상공인 지원의 실질 소비·고용 효과 데이터 검증 ③ 국비 5조 원 시대 중앙·지역 공조 및 자치구 상생 환원 확대',
+      'Ⅳ. 결론: 숫자를 넘어 시민 삶의 체감 성과로 증명하는 책임 재정 구현'
+    ],
+    modelAnswer: `[서론]\n대전시는 2027년도 본예산안을 전년 대비 13.5% 증가한 8조 85억 원 규모로 편성하며 '예산 8조 원 시대'를 열었다. 고물가·내수 부진 속에서 민생경제를 지키고 트램·전략산업 등 미래 성장 기반을 다지기 위한 적극적 재정 운용이다. 다만 예산 규모의 확대가 곧바로 재정 지속가능성을 보장하지 않는 만큼, 민생 체감 효과와 재정건전성의 균형을 정교하게 설계하는 것이 핵심 행정 과제로 떠오르고 있다.\n\n[현황 및 문제점]\n2027년 예산안은 사회복지 3조 4,865억 원(약 43.5%), 온통대전 2.0 발행 지원 600억 원, 도시철도 2호선 2,711억 원 등 민생과 인프라에 집중되어 있다. 그러나 취득세 등 지방세 세입 여건의 불확실성이 상존하며, 대규모 신규 시설사업 완공 이후 발생할 유지·운영비 부담이 중장기 재정을 압박할 위험이 크다. 또한 단발성 소비 지원 사업이 실제 지역 내 소상공인 매출 증대와 고용 창출로 이어지는지에 대한 사후 성과 검증이 부족하다는 지적도 제기된다.\n\n[개선방안]\n첫째, 성과기반 예산관리(PBB)와 일몰제를 엄격히 적용해야 한다. 유사·중복 사업과 집행 부진 사업을 과감히 구조조정하고, 대규모 투자사업은 착공 전 단계부터 생애주기 운영비(LCC)를 중기지방재정계획에 의무 반영해야 한다.\n둘째, 민생 예산의 데이터 기반 효과 검증을 정례화해야 한다. 온통대전 2.0과 소상공인 금융지원의 업종별·지역별 승수효과를 분석해 취약 상권과 청년 창업 분야로 정밀 타게팅해야 한다.\n셋째, 국비 5조 원 시대에 발맞춰 전략산업·공공의료 국비 매칭을 극대화하고, 주민세 기반 자치구 맞춤형 사업(37억 원)을 확대해 시-구 재정 상생 구조를 공고히 해야 한다.\n\n[결론]\n확장 재정의 진정한 가치는 예산 총액이 아니라 시민이 체감하는 삶의 변화에 있다. 투명한 재정 정보 공개와 철저한 성과 평가를 통해 민생 회복과 재정 건전성이라는 두 마리 토끼를 모두 잡는 선진 지방재정 모델을 정립해야 한다.`
+  },
+  {
+    id: 'es-03', cat: '전략산업·일자리', title: '대전 6대 전략산업(ABCD+QR) 육성과 청년 정주·일자리 선순환 생태계 구축 방안',
+    targetLen: 1000,
+    keywords: ['ABCD+QR', '대덕특구', '나노·반도체 국가산단', '대전샛-1호', '산학연관 협력', '청년 정주여건'],
+    outline: [
+      'Ⅰ. 서론: 지방소멸 위기 속 과학수도 대전의 해법, 6대 전략산업(ABCD+QR)',
+      'Ⅱ. 현황 및 한계: 전국 최고 R&D 인프라 보유에도 연구성과의 지역 사업화·대기업 유치 및 청년 정주 연계 미흡',
+      'Ⅲ. 선순환 전략: ① 대덕특구 R&D-지역기업 기술사업화·실증(대전샛-1호 등) 가속 ② 나노·반도체 국가산단 등 산업용지·앵커기업 유치 ③ 지역 대학-기업 맞춤형 인재양성 및 주거·문화 정주 패키지 지원',
+      'Ⅳ. 결론: 연구도시에서 "일하고 머무는 일류경제도시"로의 구조 전환'
+    ],
+    modelAnswer: `[서론]\n수도권 집중과 청년 인구 유출이 심화되는 가운데, 대전시는 우주항공(A)·바이오헬스(B)·나노반도체(C)·국방(D)·양자(Q)·로봇(R) 등 'ABCD+QR 6대 전략산업'을 미래 성장동력으로 설정했다. 대덕연구개발특구라는 독보적 과학기술 자산을 산업화와 양질의 청년 일자리로 연결하는 것이 대전 시정의 최우선 과제이다.\n\n[현황 및 문제점]\n대전은 정부출연연구기관과 우수 대학이 밀집한 세계적 연구 역량을 갖추고 있으나, 연구 성과가 지역 내 생산과 고용으로 직결되는 비중은 여전히 아쉽다. 지역에서 양성된 이공계 청년 인재들이 양질의 기업과 정주 인프라를 찾아 수도권으로 유출되는 구조적 한계가 반복되고 있다.\n\n[개선방안]\n첫째, 기술 실증과 사업화 지원을 강화해야 한다. '대전샛-1호' 위성 프로젝트처럼 지역 중소·벤처기업이 트랙레코드(헤리티지)를 확보할 수 있는 공공 테스트베드와 실증 사업을 6대 전략산업 전반으로 확대해야 한다.\n둘째, 나노·반도체 국가산업단지 적기 조성과 규제 특례를 통해 앵커기업과 소부장 강소기업을 집적화하고, 투자유치 원스톱 행정지원 체계를 고도화해야 한다.\n셋째, 지역 대학-출연연-기업 연계 계약학과와 현장 인턴십을 확대하고, 청년 주택·교통비 지원·문화 인프라(특수영상 클러스터 등)를 패키지로 제공해 '교육-취업-정주'의 완결형 생태계를 완성해야 한다.\n\n[결론]\n과학기술은 지역에 뿌리내려 시민의 일자리와 소득으로 이어질 때 진정한 도시 경쟁력이 된다. 시 본청의 산업 기획력과 현장 밀착형 기업 지원 행정을 결집해 청년이 떠나지 않고 찾아오는 일류경제도시 대전을 실현해야 한다.`
+  },
+  {
+    id: 'es-04', cat: '국제행사·도시브랜드', title: '2027 충청권 하계세계대학경기대회(U대회) 성공 개최 및 지역경제·관광 파급효과 극대화 방안',
+    targetLen: 1000,
+    keywords: ['2027 충청권 U대회', '241억 원', '초광역 협업', '사후 경기장 활용', '스포츠 투어리즘'],
+    outline: [
+      'Ⅰ. 서론: 2027 충청권 U대회의 상징성과 충청 메가시티 도약의 기회',
+      'Ⅱ. 과제 진단: 4개 시·도 협업 조정 난제, 경기장 개보수·교통 수용력, 대회 이후 시설 유휴화 우려',
+      'Ⅲ. 극대화 전략: ① 시·도 공동 컨트롤타워 및 스마트 교통·숙박 연계 ② 대전 특화 관광(야구 특화거리·과학관광·로컬미식) 패키지화 ③ 대회 후 생활체육·국제전지훈련 거점 활용 계획 사전 수립',
+      'Ⅳ. 결론: 저비용·고효율·지속가능한 충청권 상생 국제행사 모델 구축'
+    ],
+    modelAnswer: `[서론]\n2027 충청권 하계세계대학경기대회(U대회)는 대전·세종·충남·충북 4개 시·도가 공동 개최하는 사상 첫 충청권 메가 스포츠 이벤트이다. 대전시는 2027년 예산안에 대회 운영 및 경기장 개보수 241억 원을 반영하며 본격적인 준비 체제에 돌입했다. 이번 대회를 단순한 일회성 체육 행사가 아닌, 대전의 글로벌 브랜드 제고와 지역경제 활성화의 기폭제로 삼기 위한 치밀한 전략이 필요하다.\n\n[현황 및 문제점]\n국제 메가 이벤트는 초기 시설 투자 대비 사후 활용이 미흡할 경우 '하얀 코끼리(유휴 시설)'로 전락해 지방재정에 부담을 줄 위험이 크다. 또한 4개 시·도에 분산된 경기장 간 교통·숙박 연계가 원활하지 못하거나, 선수단과 관람객의 소비가 경기장 주변에 머물지 못하고 타 지역으로 유출될 경우 지역경제 파급효과가 반감될 수 있다.\n\n[개선방안]\n첫째, 신축을 최소화하고 기존 경기장 개보수를 중심으로 한 저비용·고효율 인프라 전략을 견지하며, 대회 종료 후 시민 생활체육 및 청소년 스포츠 아카데미로 즉시 전환할 사후 활용 마스터플랜을 사전 확정해야 한다.\n둘째, '스포츠 투어리즘'과 대전 고유의 콘텐츠를 결합해야 한다. 야구 특화거리, 대덕특구 과학투어, 원도심 로컬 미식·야간축제를 연계한 체류형 관광 패스를 개발하고 온통대전과 연동해 골목상권 소비를 유도해야 한다.\n셋째, 충청권 광역철도·트램 공사 구간을 고려한 지능형 셔틀·다국어 안내 시스템을 구축하고, 대학생·시민 자원봉사단 참여를 확대해 시민 주도형 축제로 승화시켜야 한다.\n\n[결론]\n2027 충청권 U대회는 충청권 초광역 행정 역량을 세계에 입증할 무대이다. 치밀한 사전 준비와 지속가능한 사후 활용 전략을 통해 시민의 자부심과 지역경제 활력을 동시에 높이는 모범적 국제대회를 완성해야 한다.`
+  },
+  {
+    id: 'es-05', cat: '공공의료·복지', title: '대전의료원 건립 본격화와 지역 완결형 공공의료·돌봄 안전망 강화 전략',
+    targetLen: 1000,
+    keywords: ['대전의료원(동구 선량지구)', '지역국립대병원 특화지원', '필수의료', '초고령사회', '통합돌봄'],
+    outline: [
+      'Ⅰ. 서론: 감염병·초고령사회 시대, 지방의료원 건립의 공익적 가치',
+      'Ⅱ. 현황 및 과제: 동·서부 의료 인프라 격차, 공공병원 만성 적자("착한 적자") 및 필수의료 인력 확보 난제',
+      'Ⅲ. 강화 전략: ① 동구 선량지구 대전의료원의 필수의료·감염병 특화 및 지역국립대병원(충남대병원) 협력 진료 ② 공공성 평가 기반 합리적 재정 보전 체계 ③ 자치구 보건소·지역사회 통합돌봄 원스톱 연계',
+      'Ⅳ. 결론: 시민 누구나 안심하고 치료받는 건강안전도시 대전 구현'
+    ],
+    modelAnswer: `[서론]\n감염병 위기와 초고령사회 진입은 지역 공공의료 안전망의 중요성을 다시금 일깨웠다. 오랜 지역 숙원사업이었던 대전의료원이 동구 용운동 선량지구에 건립을 본격화하며 2027년 국비와 시비(70억 원)가 반영된 것은 매우 뜻깊은 진전이다. 이제는 건립 자체를 넘어 지속가능하고 실효성 있는 '지역 완결형 공공의료 체계'를 설계해야 할 시점이다.\n\n[현황 및 문제점]\n대전은 서구·유성구 중심의 민간 대형병원 인프라에 비해 동구·대덕구 등 원도심권의 필수의료·응급의료 접근성이 상대적으로 취약한 격차를 안고 있다. 또한 전국 다수 지방의료원이 겪는 필수의료 전문의 구인난과 공익적 적자('착한 적자') 누적 문제는 대전의료원이 개원 전부터 선제적으로 대비해야 할 핵심 과제이다.\n\n[개선방안]\n첫째, 지역국립대병원과의 기능 분담 및 인력 교류 협약을 제도화해야 한다. 2027년 예산에 반영된 지역국립대병원 특화지원(132억 원)과 연계해 순환근무·공동진료 체계를 구축함으로써 필수의료 인력 확보와 진료 신뢰도를 동시에 높여야 한다.\n둘째, 수익성 중심이 아닌 '공익적 기능 수행도' 기반의 합리적 재정 지원 기준을 마련하고, 스마트 병원 시스템 도입으로 운영 효율성을 제고해야 한다.\n셋째, 대전의료원을 거점으로 5개 자치구 보건소·복지관과 연계한 '퇴원 환자 지역사회 통합돌봄(방문진료·재활·돌봄)' 원스톱 모델을 구축해 취약계층 의료 사각지대를 해소해야 한다.\n\n[결론]\n공공의료는 비용이 아니라 시민의 생명과 안전을 지키는 필수 사회투자이다. 광역시의 정책 설계와 자치구 현장 돌봄망이 유기적으로 결합된 대전형 공공의료 모델을 통해 건강 격차 없는 안전도시 대전을 실현해야 한다.`
+  },
+  {
+    id: 'es-06', cat: '자치행정·조직', title: '광역시 본청과 5개 자치구 간 상생 협업 강화 및 현장 중심 적극행정 구현 방안',
+    targetLen: 1000,
+    keywords: ['광역-기초 협업', '전입 공무원 가교 역할', '주민세 환원(37억)', '적극행정·사전컨설팅', '현장 소통'],
+    outline: [
+      'Ⅰ. 서론: 복잡한 도시문제 해결을 위한 광역-기초 원팀 거버넌스의 필요성',
+      'Ⅱ. 현황 및 문제점: 본청 기획과 자치구 현장 집행 간 온도차, 부서 간 칸막이, 재정·권한 배분 갈등',
+      'Ⅲ. 활성화 방안: ① 자치구 현장 경험 반영한 상향식 정책 설계(주민세 자치구 맞춤형 사업 확대) ② 시-구 인사교류 활성화 및 실무협의체 상설화 ③ 사전컨설팅·면책제도 확대를 통한 적극행정 문화 정착',
+      'Ⅳ. 결론: 구정 현장 경험을 시정 혁신으로 연결하는 실무형 핵심 인재의 다짐'
+    ],
+    modelAnswer: `[서론]\n기후위기, 교통 혼잡, 고령화 돌봄 등 현대 도시 행정의 과제는 단일 부서나 자치구만의 역량으로는 해결하기 어렵다. 대전광역시 본청의 광역적 정책 기획력과 5개 자치구의 촘촘한 현장 집행력이 유기적으로 결합될 때 비로소 시민이 체감하는 행정이 완성된다.\n\n[현황 및 문제점]\n실무 현장에서는 시 본청이 수립한 정책이 자치구별 여건과 주민 수요를 충분히 반영하지 못해 집행 과정에서 마찰이 빚어지는 경우가 종종 발생한다. 반대로 자치구는 재정과 권한의 제약으로 광역적 민원을 근본적으로 해결하는 데 한계를 겪는다. 또한 감사 부담으로 인해 경계선상의 복합 민원을 회피하는 소극행정 관행도 극복해야 할 과제이다.\n\n[개선방안]\n첫째, 정책 입안 단계부터 자치구 현장 실무자의 참여를 제도화해야 한다. 2027년 신규 편성된 '주민세 기반 자치구 맞춤형 정책사업(37억 원)'과 같이 자치구가 주도적으로 생활밀착 과제를 발굴하고 시가 지원하는 상향식 협업 모델을 확대해야 한다.\n둘째, 시-구 인사교류 및 분야별 실무협의체를 활성화해 정책 기획과 현장 집행의 간극을 줄여야 한다. 자치구 현장 경험을 갖춘 전입 공무원이 본청과 구청을 잇는 '소통 가교' 역할을 수행하도록 지원해야 한다.\n셋째, 적극행정 사전컨설팅과 면책제도를 실질화하고, 협업 우수 팀에 대한 인사·포상 인센티브를 강화해 부서 칸막이를 허물어야 한다.\n\n[결론]\n행정의 답은 언제나 현장에 있다. 자치구에서 체득한 주민 소통 역량과 현장 감각을 대전시 본청의 광역 정책에 녹여내어, 시민의 신뢰를 받는 유능하고 따뜻한 대전 시정을 만드는 데 앞장서고자 한다.`
+  }
+];
+
+const COPYING_TEXTS = [
+  {
+    id: 'cp-01', cat: '논술 서론 문체', title: '[서론 패턴] 정책 배경·문제제기·방향 제시 모범 문단',
+    text: '수도권 집중과 저출생·고령화가 심화되는 전환기 속에서 지방정부의 정책 역량은 도시의 생존과 직결된다. 대전시는 2027년 8조 원 예산 시대를 맞아 민생경제 회복과 미래전략산업 육성이라는 두 축을 동시에 추진하고 있다. 그러나 한정된 재원과 복합적인 이해관계 속에서 정책의 실효성을 높이기 위해서는 현장 중심의 정교한 실행 전략이 필수적이다.'
+  },
+  {
+    id: 'cp-02', cat: '현황·수치 제시', title: '[본론1 패턴] 2027 대전시정 핵심 수치 정확 인용 문단',
+    text: '대전시는 2027년도 본예산안을 전년 대비 13.5% 증가한 8조 85억 원 규모로 편성하였다. 민생경제 회복을 위한 온통대전 2.0 발행 지원에 600억 원, 도시철도 2호선 트램 건설에 2,711억 원을 배정하였으며, 주민세의 지역 환원 취지를 살려 자치구 맞춤형 정책사업 37억 원을 신규 편성하였다.'
+  },
+  {
+    id: 'cp-03', cat: '문제점 진단', title: '[본론2 패턴] 구조적 원인 분석(3단 개조식 논리)',
+    text: '첫째, 정책 입안 단계에서 현장 수요와 지역별 특성이 충분히 반영되지 못해 집행 과정의 체감도가 저하되고 있다. 둘째, 단기적 재정 투입에 치중하여 중장기 운영비 부담과 지속가능성 검증이 미흡하다. 셋째, 광역 본청과 자치구, 유관기관 간 정보 공유 체계가 분절되어 복합 민원에 대한 선제적 대응이 지연되고 있다.'
+  },
+  {
+    id: 'cp-04', cat: '개선방안·대안', title: '[본론3 패턴] 단기·중장기 결합형 정책 대안 문단',
+    text: '단기적으로는 데이터 기반의 실시간 모니터링과 현장 전담 창구 운영을 통해 시민 불편을 즉각 완화해야 한다. 중장기적으로는 성과기반 예산관리와 조례·제도 정비를 병행하여 정책의 지속가능성을 담보해야 한다. 아울러 시 본청의 기획력과 자치구의 현장 실행력을 잇는 상시 협업 거버넌스를 제도화할 필요가 있다.'
+  },
+  {
+    id: 'cp-05', cat: '대전 전략산업', title: '[시정 핵심] 6대 전략산업 ABCD+QR & 대덕특구 연계',
+    text: '대전의 핵심 성장동력인 ABCD+QR 6대 전략산업은 우주항공·바이오헬스·나노반도체·국방·양자·로봇 분야를 아우른다. 대덕연구개발특구의 세계적 연구개발 성과가 지역 벤처기업의 실증과 사업화로 이어지도록 대전샛-1호와 같은 공공 테스트베드를 확대하고, 청년 인재가 교육·취업·정주를 한 번에 해결하는 완결형 혁신 생태계를 구축해야 한다.'
+  },
+  {
+    id: 'cp-06', cat: '트램·시민소통', title: '[현안 핵심] 도시철도 2호선 트램 소통행정 문단',
+    text: '도심 주요 간선축에서 진행되는 도시철도 2호선 트램 공사는 시민의 일상과 직결되는 만큼, 시공 속도 못지않게 시민과의 투명한 소통이 중요하다. 공정별 사전예고제와 실시간 우회 교통 안내를 정교화하고, 공사 인접 소상공인 보호 대책을 병행함으로써 갈등을 신뢰로 전환하는 적극행정을 펼쳐야 한다.'
+  },
+  {
+    id: 'cp-07', cat: '논술 결론·제언', title: '[결론 패턴] 공직자 다짐·비전 제시 마무리 문단',
+    text: '행정의 가치는 보고서의 화려한 수사가 아니라 시민의 일상에서 체감되는 실질적 변화로 증명된다. 자치구 현장에서 쌓아온 민원 소통 경험과 실무 감각을 대전시 본청의 광역 정책 기획에 접목하여, 시민이 신뢰하고 미래 세대가 자랑스러워하는 일류경제도시 대전을 만드는 데 책임 있는 역할을 다하고자 한다.'
+  },
+  {
+    id: 'cp-08', cat: '공문서·보고서', title: '[보고서 핵심 표현] 행정 실무 고득점 어휘·연결어 필사',
+    text: '선제적 대응, 실효성 제고, 지속가능한 재정 운용, 상향식 협업 거버넌스, 데이터 기반 성과 검증, 사각지대 해소, 지역 완결형 안전망, 시민 체감형 적극행정, 부서 간 칸막이 해소, 생애주기 비용 관리.'
+  }
+];
+
+COPYING_TEXTS.push(...[
+  {
+    "id": "TR-3D-20261201-01",
+    "cat": "대전시정 (2026-12-01)",
+    "title": "국비 5조 원 시대와 CTX 서대전역 연장을 통한 초광역·원도심 균형발전",
+    "text": "대전광역시가 2027년도 정부예산안에 5조 1,043억 원의 국비를 반영하며 국비 5조 원 시대를 연 것은 대전의료원 건립과 도시철도 2호선 트램, 국가연구소 등 핵심 숙원사업의 안정적 동력을 확보했다는 점에서 의미가 크다. 나아가 제5차 국가철도망 구축계획에 건의한 충청권 광역급행철도(CTX)의 서대전역 연장은 기존 호남선과 충청권 광역철도, 도시철도 2호선 트램을 하나로 묶는 3중 통합 환승체계를 완성하는 핵심 고리다. 본청 행정은 광역교통망 확충이 단순한 통과 교통에 그치지 않고 서대전역 인근 원도심 상권 부활과 충청권 초광역 생활권의 실질적 거점화로 이어지도록 정교한 도시계획을 병행해야 한다."
+  },
+  {
+    "id": "TR-3D-20261201-02",
+    "cat": "대전시정 (2026-12-01)",
+    "title": "지산지소(地産地消) 분산에너지 특화지역과 대덕특구 산·학·연·관 협치",
+    "text": "대전시가 한국에너지기술연구원, 한전KDN과 체결한 분산에너지 인프라 구축 협약은 대규모 장거리 송전망에 의존하던 기존 전력 체계를 지역 생산·지역 소비형으로 전환하는 첫걸음이다. 태양광 발전과 에너지저장장치(ESS), 가상발전소(VPP)를 정보통신기술로 통합 관리하는 모델은 전력망 부담을 줄이고 도시의 에너지 자립도를 높이는 핵심 기반이 된다. 다만 업무협약이 실질적인 분산에너지 특화지역 지정과 산업 성과로 이어지기 위해서는 본청이 산업단지 지붕과 공공시설 등 구체적인 실증 대상지를 신속히 발굴하고, 대덕특구의 연구 역량을 지역 에너지 기업의 성장으로 연결하는 실행 로드맵을 뒷받침해야 한다."
+  },
+  {
+    "id": "TR-3D-20261204-01",
+    "cat": "대전시정 (2026-12-04)",
+    "title": "국비 5조 5,300억 원 최종 확정과 CTX 서대전역 국가계획 반영의 후속 행정",
+    "text": "대전광역시가 2027년도 국비로 역대 최대 규모인 5조 5,300억 원을 최종 확보하며 전년 대비 15.3% 증가라는 충청권 최고 성장률을 달성했다. 특히 국회 심의 과정에서 반도체 거점 연구소 타당성 조사 용역비 5억 원과 옛 충남도청사에 들어설 국립미술품수장보존센터 대전관 실시설계비 23억 8,000만 원을 새로 반영한 것은 대덕특구 반도체 실증 인프라와 원도심 문화 거점을 동시에 확보한 성과다. 아울러 제5차 국가철도망 구축계획에 정부대전청사에서 서대전역까지 5km를 잇는 충청권 광역급행철도(CTX) 연장사업이 공식 반영된 만큼, 본청 행정은 사전·예비타당성조사와 서대전역 복합환승센터 개발을 유기적으로 연계해 실질적인 균형발전 성과로 연결해야 한다."
+  },
+  {
+    "id": "TR-3D-20261204-02",
+    "cat": "대전시정 (2026-12-04)",
+    "title": "골목상권 재방문을 유도하는 정교한 소비 설계와 연말 재정 규율 확립",
+    "text": "대전시가 추진하는 온통대전 연말 동행소비 이벤트는 연매출 10억 원 이하 소상공인 가맹점 3곳 이상 이용과 재방문, 누적 결제 30만 원 이상을 조건으로 설계해 단순 일회성 지원이 아닌 골목상권 단골 형성과 소비 승수효과를 정교하게 겨냥하고 있다. 또한 QR결제 가맹점주 440명을 별도 추첨해 지원금을 지급함으로써 디지털 결제 인프라 확산과 소상공인 체감 혜택을 동시에 도모했다. 한편 대전시의회 예산결산특별위원회가 제3회 마무리 추경안을 의결하며 명시이월 증가와 국고보조금 반납 문제를 지적한 만큼, 일반행정 공무원은 정책 기획 단계부터 집행 가능성을 면밀히 검증하고 예산이 적기에 시민과 소상공인에게 도달하도록 재정 규율을 확립해야 한다."
+  },
+  {
+    "id": "TR-3D-20261207-01",
+    "cat": "대전시정 (2026-12-07)",
+    "title": "충청·호남 초광역 철도도시 도약과 대형 광역사업의 재정 리스크 관리",
+    "text": "대전광역시가 국토교통부 제5차 국가철도망 구축계획 공청회안에 CTX 서대전역 연장에 이어 충청내륙철도와 대전~금산~전주 철도까지 반영시키며 충청권과 호남권을 아우르는 초광역 철도도시로 도약할 기반을 마련했다. 총사업비 4조 4,725억 원 규모의 충청내륙철도와 3조 5,000억 원 규모의 대전~전주 철도가 기존 경부·호남선과 결합하면 대전역과 서대전역의 양대 철도거점 기능이 획기적으로 강화된다. 다만 광역 인프라 확충이 실질적인 지역경제 활력으로 이어지려면 충청권 하계세계대학경기대회 출연금 급증과 추가 운영비 부담 우려처럼 대형 광역사업의 재정 리스크를 사전에 정밀 검증하고 중앙정부와 4개 시도 간 합리적 비용 분담 체계를 구축해야 한다."
+  },
+  {
+    "id": "TR-3D-20261207-02",
+    "cat": "대전시정 (2026-12-07)",
+    "title": "쪽방촌 공공주택 주민통합협의체 출범과 시민참여·전략산업의 제도적 선순환",
+    "text": "대전역 쪽방촌 공공주택지구에서 활동하던 3개 주민·소유주 단체가 통합협의체를 출범시키고 대전시·동구·국토교통부와 함께 공공주택특별법상 공식 주민대표회의 구성을 논의한 것은 장기 표류하던 원도심 정비사업 정상화의 핵심 전환점이다. 이해관계가 첨예한 도시재생 현장에서는 일방적 사업 추진보다 주민 소통 창구의 일원화와 실무 절차의 투명한 안내가 신뢰 회복의 출발점이 된다. 아울러 대전시소 시민 제안을 주민참여예산사업으로 연계하고 방위사업청과 함께 방산혁신기업의 무기체계 진입을 지원하는 것처럼, 본청 일반행정은 주민 협치와 전략산업 육성을 제도적 선순환으로 연결하는 데 역량을 집중해야 한다."
+  },
+  {
+    "id": "TR-20261201-01",
+    "cat": "대전시정 (2026-12-01)",
+    "title": "8조 원 시대 대전시 재정 운용과 성과 중심 행정",
+    "text": "대전광역시가 편성한 8조 85억 원 규모의 2027년도 본예산안은 민생회복과 미래성장, 시민주권이라는 세 축을 중심으로 지역경제의 활력을 되살리려는 의지를 담고 있다. 그러나 사회복지비 등 경직성 경비가 전체 예산의 43.5%를 차지하는 구조 속에서 단순한 예산 총액 확대만으로는 재정의 지속가능성을 담보하기 어렵다. 따라서 온통대전 2.0과 소상공인 특별자금, 첨단전략산업 투자 등 핵심 사업은 집행률 중심의 관리에서 벗어나 실제 소상공인 매출 증대와 지역 고용 창출로 이어지는지 객관적 성과지표로 검증해야 한다. 본청 행정은 한정된 재원을 시민의 체감 성과로 전환하는 정교한 우선순위 조정에 역량을 집중해야 한다."
+  },
+  {
+    "id": "TR-20261201-02",
+    "cat": "대전시정 (2026-12-01)",
+    "title": "도시철도 2호선 트램 공사 갈등 관리와 시·구 협업",
+    "text": "도시철도 2호선 트램의 전 공구 착공과 장기 교통 통제는 대전의 미래 대중교통 체계를 전환하는 필수 과정이지만, 공사 기간 중 시민이 겪는 교통 혼잡과 인근 상권의 매출 감소는 즉각적인 행정 신뢰 저하로 이어질 수 있다. 이를 돌파하기 위해서는 단기적 차로 통제 안내에 그치지 않고, 공정 단계별 사전 예고제와 실시간 우회 경로 안내, 대체 대중교통 확충을 유기적으로 결합해야 한다. 특히 현장의 민원을 가장 먼저 접하는 5개 자치구와의 상시 협의체를 가동해 소상공인 지원과 교통 불편 해소를 신속히 연계할 때, 대규모 도시 인프라 사업의 사회적 수용성을 높일 수 있다."
+  }
+]);
+
+let QUESTIONS = []; // loaded from ./db/questions_bd.json
+
+// ===================== 2. APP STATE =====================
+const state = {
+  tab: 'ncs',
+  answerMode: 'instant',
+  fontSize: 'sm',
+  themeMode: 'light',
+  layoutMode: '1col',
+  ncsSub: 'all',
+  ncsLv: 'all', // all | comm | num | prob | res | org | drill
+  djSub: 'all',
+  essayId: 'es-01',
+  essayDrafts: {}, // { esId: text }
+  essayChecks: {}, // { esId: { c1: bool ... } }
+  essayModelOpen: {},
+  essayTimerSec: 3600,
+  essayTimerRunning: false,
+  essayTimerHandle: null,
+  copyId: 'cp-01',
+  copyMode: 'typing', // 'typing' | 'hand'
+  copyInputs: {}, // { cpId: text }
+  copyDone: {},   // { cpId: true }
+  answers: {},
+  batchGraded: {},
+  wrongIds: {},
+  dailyLogs: {},
+  pageMap: {},
+  drillMode: 'fraction',
+  drillCurrent: null,
+  drillAnswered: false,
+  drillStreak: 0,
+  drillTotal: 0,
+  drillCorrect: 0,
+  pinInput: '',
+  pinCode: '7231'
+};
+
+const STORE_KEY = 'battledeer_dj_v1_state';
+const PIN_KEY = 'battledeer_dj_pin_token';
+const INK_KEY = 'battledeer_dj_v1_ink';
+const COPY_INK_KEY = 'battledeer_dj_v1_copy_ink';
+
+function getTodayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function recordDaily(isCorrect) {
+  const k = getTodayKey();
+  if (!state.dailyLogs[k]) state.dailyLogs[k] = { solved: 0, correct: 0 };
+  state.dailyLogs[k].solved += 1;
+  if (isCorrect) state.dailyLogs[k].correct += 1;
+  updateDailyBadge();
+}
+
+function computeStreak() {
+  let s = 0, d = new Date();
+  for (let i = 0; i < 365; i++) {
+    const k = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    if (state.dailyLogs[k] && state.dailyLogs[k].solved > 0) { s++; d.setDate(d.getDate()-1); }
+    else if (i === 0) { d.setDate(d.getDate()-1); }
+    else break;
+  }
+  return s;
+}
+
+function updateDailyBadge() {
+  const el = document.getElementById('headerDailyBadge');
+  if (!el) return;
+  const r = state.dailyLogs[getTodayKey()] || { solved: 0 };
+  const st = computeStreak();
+  el.textContent = st > 0 ? `오늘 ${r.solved}건 · 🔥${st}일` : `오늘 ${r.solved}건`;
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return;
+    const p = JSON.parse(raw);
+    ['answerMode','fontSize','themeMode','layoutMode','answers','wrongIds','dailyLogs','essayDrafts','essayChecks','copyInputs','copyDone'].forEach(k => {
+      if (p[k] !== undefined) state[k] = p[k];
+    });
+  } catch (e) {}
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify({
+      answerMode: state.answerMode, fontSize: state.fontSize, themeMode: state.themeMode,
+      layoutMode: state.layoutMode, answers: state.answers, wrongIds: state.wrongIds,
+      dailyLogs: state.dailyLogs, essayDrafts: state.essayDrafts, essayChecks: state.essayChecks,
+      copyInputs: state.copyInputs, copyDone: state.copyDone
+    }));
+  } catch (e) {}
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.add('hidden'), 2400);
+}
+
+function getChoiceMark(i) { return ['①','②','③','④','⑤'][i] || String(i+1); }
+function escHtml(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ===================== 3. INFINITE CALC DRILL =====================
+function randInt(a, b) { return Math.floor(Math.random()*(b-a+1))+a; }
+function generateDrill() {
+  state.drillAnswered = false;
+  if (state.drillMode === 'fraction') {
+    const a = randInt(12, 85), b = randInt(110, 490), c = randInt(12, 85), d = randInt(110, 490);
+    const v1 = a/b, v2 = c/d;
+    state.drillCurrent = {
+      type: '분수 크기 비교', prompt: '어느 쪽 분수가 더 큰가요?',
+      display: `<div class="text-2xl font-black text-emerald-900 my-3">${a} / ${b} &nbsp; vs &nbsp; ${c} / ${d}</div>`,
+      choices: [`왼쪽 (${a}/${b})`, `오른쪽 (${c}/${d})`],
+      answer: v1 >= v2 ? 0 : 1,
+      tip: `${(v1*100).toFixed(2)}% vs ${(v2*100).toFixed(2)}% (교차곱: ${a*d} vs ${c*b})`
+    };
+  } else {
+    const base = randInt(200, 900), pct = randInt(5, 25), sign = Math.random() > 0.5 ? 1 : -1;
+    const after = Math.round(base * (1 + sign * pct / 100));
+    const realPct = ((after - base) / base * 100);
+    const target = randInt(8, 18);
+    state.drillCurrent = {
+      type: '증감률 판별', prompt: `${base} → ${after} 변화의 절대 증감률은 ${target}% 이상인가요?`,
+      display: `<div class="text-2xl font-black text-emerald-900 my-3">${base} → ${after} (기준: ${target}%)</div>`,
+      choices: [`예 (${target}% 이상)`, `아니오 (${target}% 미만)`],
+      answer: Math.abs(realPct) >= target ? 0 : 1,
+      tip: `실제 변화율: ${realPct >= 0 ? '+' : ''}${realPct.toFixed(1)}% (기준값 ${target}% = ${(base*target/100).toFixed(1)})`
+    };
+  }
+}
+
+// ===================== 4. QUESTION CARD + INK OVERLAY =====================
+let LAST_ACTIVE_QS = [];
+function renderQuestionCard(q, scopeKey) {
+  const userAns = state.answers[q.id];
+  const isAnswered = userAns !== undefined;
+  const showResult = state.answerMode === 'instant' ? isAnswered : Boolean(state.batchGraded[scopeKey]);
+  const isCorrect = isAnswered && userAns === q.answer;
+  const wm = state.wrongIds[q.id];
+  const repBadge = wm && wm.count >= 2 ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-600 text-white">🔥 고질병 ${wm.count}회</span>` : '';
+
+  const choicesHtml = (q.choices || []).map((c, idx) => {
+    let cls = 'border-slate-200 bg-white hover:bg-slate-50 text-slate-800';
+    if (showResult) {
+      if (idx === q.answer) cls = 'border-emerald-500 bg-emerald-50 text-emerald-950 font-bold ring-1 ring-emerald-500';
+      else if (isAnswered && idx === userAns) cls = 'border-rose-400 bg-rose-50 text-rose-900 line-through';
+    } else if (isAnswered && idx === userAns) cls = 'border-amber-500 bg-amber-50 font-bold ring-1 ring-amber-500';
+    return `<button type="button" data-qid="${q.id}" data-cidx="${idx}" class="choice-btn w-full text-left px-4 py-3 rounded-xl border transition flex items-start gap-2.5 q-text ${cls}">
+      <span class="shrink-0 font-bold">${getChoiceMark(idx)}</span><span>${escHtml(c)}</span>
+    </button>`;
+  }).join('');
+
+  return `
+    <article class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-3.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-900 text-white">${escHtml(q.lvLabel || '실전')}</span>
+          ${repBadge}
+          <span class="text-xs font-semibold text-slate-500">${escHtml(q.pattern || '')}</span>
+        </div>
+        <button type="button" data-ink-toggle="${q.id}" class="ink-toggle-btn px-2.5 py-1 rounded-lg text-xs font-bold border bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100">✏️ 필기</button>
+      </div>
+      <div data-ink-bar="${q.id}" class="hidden flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-xs">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="font-extrabold text-emerald-900">✏️ 펜:</span>
+          <button type="button" data-ink-pen="red" class="ink-pen-btn px-2 py-1 rounded-lg font-bold bg-rose-600 text-white">빨강</button>
+          <button type="button" data-ink-pen="blue" class="ink-pen-btn px-2 py-1 rounded-lg font-bold bg-white text-blue-700 border border-blue-200">파랑</button>
+          <button type="button" data-ink-pen="black" class="ink-pen-btn px-2 py-1 rounded-lg font-bold bg-white text-slate-800 border border-slate-300">검정</button>
+          <button type="button" data-ink-pen="hl" class="ink-pen-btn px-2 py-1 rounded-lg font-bold bg-white text-amber-700 border border-amber-300">형광펜</button>
+          <button type="button" data-ink-pen="eraser" class="ink-pen-btn px-2 py-1 rounded-lg font-bold bg-white text-slate-700 border border-slate-300">🧽 지우개</button>
+          <button type="button" data-ink-penonly="${q.id}" class="ink-penonly-btn px-2 py-1 rounded-lg font-bold bg-emerald-800 text-white">🖐️ 펜전용 ON</button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" data-ink-undo="${q.id}" class="px-2 py-1 rounded-lg font-bold bg-white border border-slate-300">↩ 되돌리기</button>
+          <button type="button" data-ink-clear="${q.id}" class="px-2 py-1 rounded-lg font-bold bg-white text-rose-700 border border-rose-200">🗑️ 지우기</button>
+          <button type="button" data-ink-done="${q.id}" class="px-2.5 py-1 rounded-lg font-extrabold bg-emerald-900 text-white">완료</button>
+        </div>
+      </div>
+      <div class="q-ink-wrap space-y-3" data-ink-wrap="${q.id}">
+        <canvas class="q-ink-canvas" data-ink-canvas="${q.id}"></canvas>
+        <h3 class="font-bold text-slate-900 q-text whitespace-pre-line">${escHtml(q.stem)}</h3>
+        ${q.passage ? `<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm leading-relaxed whitespace-pre-line">${escHtml(q.passage)}</div>` : ''}
+        ${q.materialTitle || q.tableHtml || q.chartImg || q.note ? `<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          ${q.materialTitle || q.materialUnit ? `<div class="flex justify-between text-xs font-extrabold text-slate-800"><span>${escHtml(q.materialTitle || '')}</span><span class="text-slate-500">${escHtml(q.materialUnit || '')}</span></div>` : ''}
+          ${q.tableHtml ? `<div class="bd-table-wrap">${q.tableHtml}</div>` : ''}
+          ${q.chartImg ? `<img src="${q.chartImg}" alt="자료 그래프" class="max-w-full h-auto rounded-lg border border-slate-200 mx-auto" />` : ''}
+          ${q.note ? `<div class="text-xs text-slate-600 whitespace-pre-line pt-1 border-t border-slate-200">${escHtml(q.note)}</div>` : ''}
+        </div>` : ''}
+        ${Array.isArray(q.bogi) && q.bogi.length ? `<div class="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200 text-sm space-y-1"><div class="font-extrabold text-xs text-amber-900">&lt;보기&gt;</div>${q.bogi.map(b => `<div>${escHtml(b)}</div>`).join('')}</div>` : ''}
+        <div class="space-y-2">${choicesHtml}</div>
+      </div>
+      ${showResult ? `<div class="rounded-xl p-4 border ${isCorrect ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200'} space-y-1">
+        <div class="text-sm font-extrabold ${isCorrect ? 'text-emerald-800' : 'text-rose-800'}">${isAnswered ? (isCorrect ? '✅ 정답입니다!' : `❌ 오답 — 정답은 ${getChoiceMark(q.answer)}번 (오답레이더 등록)`) : `📌 정답: ${getChoiceMark(q.answer)}번`}</div>
+        <p class="text-sm text-slate-800 whitespace-pre-line leading-relaxed">${escHtml(q.explanation || '')}</p>
+      </div>` : ''}
+    </article>`;
+}
+
+// ===================== 5. TAB RENDERERS =====================
+function renderLayoutSwitcher() {
+  return `<div class="flex items-center gap-1.5">
+    <button type="button" data-layout="1col" class="layout-btn px-2.5 py-1 rounded-lg text-xs font-bold border ${state.layoutMode==='1col' ? 'bg-emerald-800 text-white border-emerald-800' : 'bg-white text-slate-700 border-slate-200'}">📱 1단</button>
+    <button type="button" data-layout="2col" class="layout-btn px-2.5 py-1 rounded-lg text-xs font-bold border ${state.layoutMode==='2col' ? 'bg-emerald-800 text-white border-emerald-800' : 'bg-white text-slate-700 border-slate-200'}">📄 2단</button>
+    <button type="button" data-layout="card" class="layout-btn px-2.5 py-1 rounded-lg text-xs font-bold border ${state.layoutMode==='card' ? 'bg-amber-400 text-slate-950 border-amber-400' : 'bg-white text-slate-700 border-slate-200'}">⚡ 카드형</button>
+  </div>`;
+}
+
+function renderQuestionListSection(list, scopeKey) {
+  LAST_ACTIVE_QS = list;
+  const pageSize = state.layoutMode === 'card' ? 1 : 20;
+  const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
+  const curPage = Math.min(Math.max(1, state.pageMap[scopeKey] || 1), totalPages);
+  state.pageMap[scopeKey] = curPage;
+  const slice = list.slice((curPage - 1) * pageSize, curPage * pageSize);
+  const gridCls = state.layoutMode === '2col' ? 'grid grid-cols-1 lg:grid-cols-2 gap-4 items-start' : 'space-y-4';
+  const pager = totalPages > 1 ? `<div class="flex items-center justify-center gap-3 mt-4 py-3 bg-white rounded-2xl border border-slate-200">
+    <button type="button" data-pgscope="${scopeKey}" data-pg="${Math.max(1, curPage-1)}" class="pg-btn px-3 py-1.5 rounded-lg text-xs font-bold border bg-slate-50" ${curPage<=1?'disabled':''}>◀ 이전</button>
+    <span class="text-xs font-extrabold">${curPage} / ${totalPages} (총 ${list.length}제)</span>
+    <button type="button" data-pgscope="${scopeKey}" data-pg="${Math.min(totalPages, curPage+1)}" class="pg-btn px-3 py-1.5 rounded-lg text-xs font-bold border bg-slate-50" ${curPage>=totalPages?'disabled':''}>다음 ▶</button>
+  </div>` : '';
+  const batchBar = state.answerMode === 'batch' && list.length ? `<div class="mt-4 bg-emerald-950 text-white rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+    <div class="text-xs sm:text-sm font-bold">📝 일괄 채점 모드 · 응답 ${list.filter(q=>state.answers[q.id]!==undefined).length} / ${list.length}문항</div>
+    <button type="button" data-grade="${scopeKey}" class="grade-btn px-4 py-2 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs">${state.batchGraded[scopeKey] ? '🙈 해답 숨기기' : '✅ 일괄 채점 & 해설 보기'}</button>
+  </div>` : '';
+  return `<div class="${gridCls}">${slice.length ? slice.map(q => renderQuestionCard(q, scopeKey)).join('') : '<div class="bg-white rounded-2xl p-8 text-center text-sm text-slate-500 border">문항이 없습니다.</div>'}</div>${pager}${batchBar}`;
+}
+
+function renderNcsTab() {
+  const subs = [
+    { id: 'all', label: '전체 NCS' }, { id: 'comm', label: '📝 의사소통' }, { id: 'num', label: '📊 수리능력' },
+    { id: 'prob', label: '🧩 문제해결' }, { id: 'res', label: '⏱️ 자원관리' }, { id: 'org', label: '🏛️ 조직이해' },
+    { id: 'drill', label: '⚡ 무한 계산 드릴' }
+  ];
+  const lvs = [{id:'all',label:'전체 난이도'},{id:1,label:'Lv.1 기초'},{id:2,label:'Lv.2 실전'},{id:3,label:'Lv.3 심화'}];
+  const subBar = `<div class="flex flex-col gap-2 mb-4 bg-white rounded-2xl border border-slate-200 p-3 shadow-sm">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap gap-1.5">${subs.map(s => `<button type="button" data-ncssub="${s.id}" class="ncs-sub-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition ${state.ncsSub===s.id ? 'bg-emerald-900 text-white border-emerald-900' : 'bg-slate-50 text-slate-700 border-slate-200'}">${s.label}</button>`).join('')}</div>
+      ${state.ncsSub !== 'drill' ? renderLayoutSwitcher() : ''}
+    </div>
+    ${state.ncsSub !== 'drill' ? `<div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100">
+      <span class="text-[11px] font-extrabold text-slate-500 mr-1">난이도:</span>
+      ${lvs.map(l => `<button type="button" data-ncslv="${l.id}" class="ncs-lv-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border ${String(state.ncsLv)===String(l.id) ? 'bg-amber-400 text-slate-950 border-amber-400' : 'bg-slate-50 text-slate-600 border-slate-200'}">${l.label}</button>`).join('')}
+    </div>` : ''}
+  </div>`;
+
+  if (state.ncsSub === 'drill') {
+    if (!state.drillCurrent) generateDrill();
+    const d = state.drillCurrent;
+    return `${subBar}
+      <section class="bg-white rounded-2xl border border-slate-200 p-6 text-center space-y-4 shadow-sm">
+        <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-3">
+          <h2 class="text-base font-extrabold text-emerald-950">⚡ NCS 수리 무한 계산 드릴 (용량 0 · 매일 10분)</h2>
+          <div class="flex gap-2 text-xs font-bold">
+            <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900">${state.drillStreak}연승</span>
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900">${state.drillCorrect}/${state.drillTotal}</span>
+          </div>
+        </div>
+        <div class="flex justify-center gap-2">
+          <button type="button" data-dmode="fraction" class="dmode-btn px-3 py-1.5 rounded-lg text-xs font-bold border ${state.drillMode==='fraction'?'bg-emerald-800 text-white':'bg-slate-50'}">분수 크기 비교</button>
+          <button type="button" data-dmode="growth" class="dmode-btn px-3 py-1.5 rounded-lg text-xs font-bold border ${state.drillMode==='growth'?'bg-emerald-800 text-white':'bg-slate-50'}">증감률 판별</button>
+        </div>
+        <p class="font-bold text-slate-800">${d.prompt}</p>
+        ${d.display}
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-md mx-auto">
+          ${d.choices.map((c, idx) => {
+            let cls = 'bg-white border-slate-300 hover:border-emerald-500';
+            if (state.drillAnswered) cls = idx === d.answer ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-100 text-slate-400';
+            return `<button type="button" data-dans="${idx}" class="dans-btn py-3 px-4 rounded-xl border-2 font-extrabold text-sm ${cls}">${c}</button>`;
+          }).join('')}
+        </div>
+        ${state.drillAnswered ? `<div class="pt-3 border-t flex flex-col sm:flex-row items-center justify-between gap-2"><span class="text-sm font-semibold text-slate-700">📌 ${d.tip}</span><button type="button" id="nextDrillBtn" class="px-5 py-2 rounded-xl bg-emerald-900 text-white font-extrabold text-sm">다음 문제 →</button></div>` : ''}
+      </section>`;
+  }
+
+  const list = QUESTIONS.filter(q => q.area === 'ncs' && (state.ncsSub === 'all' || q.sub === state.ncsSub) && (state.ncsLv === 'all' || Number(q.lv) === Number(state.ncsLv)));
+  return `${subBar}${renderQuestionListSection(list, 'ncs_' + state.ncsSub)}`;
+}
+
+function renderEssayTab() {
+  const cur = ESSAY_TOPICS.find(t => t.id === state.essayId) || ESSAY_TOPICS[0];
+  const draft = state.essayDrafts[cur.id] || '';
+  const charWithSpace = draft.length;
+  const charNoSpace = draft.replace(/\s/g, '').length;
+  const checks = state.essayChecks[cur.id] || {};
+  const rubric = [
+    { k: 'r1', label: '① 서론에서 대전시정 배경과 핵심 문제의식을 두괄식으로 제시했는가?' },
+    { k: 'r2', label: '② 본론에 실제 대전시 수치·정책명(예산·사업명)을 2개 이상 근거로 인용했는가?' },
+    { k: 'r3', label: '③ 문제점(현황)과 개선방안(단기·중장기)이 논리적으로 1:1 대응되는가?' },
+    { k: 'r4', label: '④ 광역시 본청과 5개 자치구 협업 관점(전입 공무원의 강점)이 드러났는가?' },
+    { k: 'r5', label: '⑤ 목표 분량(800~1,200자)과 4단 문단 구성을 충족했는가?' }
+  ];
+  const mm = String(Math.floor(state.essayTimerSec / 60)).padStart(2, '0');
+  const ss = String(state.essayTimerSec % 60).padStart(2, '0');
+
+  return `
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- 좌측 논제 목록 -->
+      <aside class="lg:col-span-4 space-y-2">
+        <div class="bg-emerald-950 text-white rounded-2xl p-4">
+          <h2 class="text-sm font-extrabold">✍️ 대전시 전입시험 핵심 예상 논제 6선</h2>
+          <p class="text-[11px] text-emerald-200 mt-1">2026~2027 민선 9기 최신 현안 반영 · 답안 자동 저장</p>
+        </div>
+        ${ESSAY_TOPICS.map((t, i) => `
+          <button type="button" data-esid="${t.id}" class="es-select-btn w-full text-left p-3.5 rounded-2xl border transition ${cur.id===t.id ? 'bg-emerald-50 border-emerald-500 shadow-sm' : 'bg-white border-slate-200 hover:bg-slate-50'}">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-900 text-white">${i+1}. ${t.cat}</span>
+              ${(state.essayDrafts[t.id]||'').length > 100 ? '<span class="text-[10px] font-bold text-emerald-700">✍️ 작성중</span>' : ''}
+            </div>
+            <div class="text-xs sm:text-sm font-bold text-slate-900 leading-snug">${escHtml(t.title)}</div>
+          </button>
+        `).join('')}
+      </aside>
+
+      <!-- 우측 논술 작성 스튜디오 -->
+      <section class="lg:col-span-8 space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+            <span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-900">${cur.cat} · 목표 ${cur.targetLen}자</span>
+            <div class="flex items-center gap-2">
+              <span id="essayTimerDisplay" class="px-3 py-1 rounded-lg bg-slate-900 text-amber-300 font-mono text-xs font-extrabold">⏱️ ${mm}:${ss}</span>
+              <button type="button" id="essayTimerToggleBtn" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white text-xs font-bold">${state.essayTimerRunning ? '⏸ 일시정지' : '▶ 60분 시작'}</button>
+              <button type="button" id="essayTimerResetBtn" class="px-2.5 py-1 rounded-lg bg-slate-200 text-slate-700 text-xs font-bold">리셋</button>
+            </div>
+          </div>
+          <h3 class="text-base sm:text-lg font-extrabold text-slate-900">${escHtml(cur.title)}</h3>
+          <div class="flex flex-wrap gap-1.5">
+            <span class="text-xs font-bold text-slate-500">핵심 키워드:</span>
+            ${cur.keywords.map(k => `<span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">${escHtml(k)}</span>`).join('')}
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1 text-xs text-slate-700">
+            <div class="font-extrabold text-emerald-900 mb-1">📐 4단 표준 개요 틀</div>
+            ${cur.outline.map(o => `<div>• ${escHtml(o)}</div>`).join('')}
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs font-bold">
+              <span class="text-slate-700">📝 내 논술 답안 (자동 저장)</span>
+              <span id="essayCharCount" class="text-emerald-800">공백포함 ${charWithSpace}자 / 공백제외 ${charNoSpace}자</span>
+            </div>
+            <textarea id="essayTextarea" rows="12" placeholder="서론 - 현황 및 문제점 - 개선방안 - 결론 순서로 논술 답안을 작성해 보세요..." class="w-full p-4 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm leading-relaxed">${escHtml(draft)}</textarea>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200 space-y-1.5">
+            <div class="text-xs font-extrabold text-amber-900">✅ 5항목 자가 채점표</div>
+            ${rubric.map(r => `<label class="flex items-start gap-2 text-xs text-slate-800 cursor-pointer">
+              <input type="checkbox" data-escheck="${r.k}" class="es-check-el mt-0.5 accent-emerald-700" ${checks[r.k] ? 'checked' : ''} />
+              <span>${r.label}</span>
+            </label>`).join('')}
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="toggleEssayModelBtn" class="px-4 py-2 rounded-xl bg-emerald-900 hover:bg-emerald-800 text-white text-xs font-extrabold">
+              ${state.essayModelOpen[cur.id] ? '🙈 모범답안 숨기기' : '📖 고득점 모범답안 비교 보기'}
+            </button>
+            <button type="button" id="saveEssayLogBtn" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold">🏆 오늘 논술 1편 완료 기록</button>
+          </div>
+
+          ${state.essayModelOpen[cur.id] ? `
+            <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2">
+              <div class="text-xs font-extrabold text-emerald-900">📖 고득점 모범답안 (약 1,000자 기준)</div>
+              <div class="text-sm text-slate-800 whitespace-pre-line leading-relaxed">${escHtml(cur.modelAnswer)}</div>
+            </div>` : ''}
+        </div>
+      </section>
+    </div>`;
+}
+
+function renderDaejeonTab() {
+  const qs = QUESTIONS.filter(q => q.area === 'daejeon');
+  return `
+    <section class="bg-emerald-950 text-white rounded-2xl p-5 mb-5 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold">🏙️ 2026~2027 대전광역시 시정 전문가 브리핑 허브</h2>
+          <p class="text-xs text-emerald-200 mt-1">민선 9기 최신 팩트(2027 예산안 8조 85억 · 국비 5조 · ABCD+QR · 트램 · U대회) — 논술 인용 문구 원클릭 복사</p>
+        </div>
+        ${renderLayoutSwitcher()}
+      </div>
+    </section>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 mb-6">
+      ${DAEJEON_BRIEFINGS.map(b => `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5 shadow-sm flex flex-col justify-between">
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-900">${b.cat}</span>
+              <span class="text-[11px] text-slate-400">${b.date}</span>
+            </div>
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900">${escHtml(b.title)}</h3>
+            <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">${escHtml(b.summary)}</p>
+          </div>
+          <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+            <button type="button" data-copyquote="${escHtml(b.quote)}" class="copy-quote-btn px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold">📋 논술 인용문 복사</button>
+            <a href="${b.url}" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-emerald-700 hover:underline">원문 출처 ↗</a>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="mb-3 flex items-center justify-between">
+      <h3 class="text-base font-extrabold text-slate-900">🎯 대전시정 전문가 실전 퀴즈 (${qs.length}제)</h3>
+      <span class="text-xs text-slate-500">오답 시 오답레이더 자동 등록</span>
+    </div>
+    ${renderQuestionListSection(qs, 'daejeon_quiz')}
+  `;
+}
+
+function renderCopyingTab() {
+  const cur = COPYING_TEXTS.find(c => c.id === state.copyId) || COPYING_TEXTS[0];
+  const typed = state.copyInputs[cur.id] || '';
+  const target = cur.text;
+  let matchCnt = 0;
+  const diffHtml = Array.from(target).map((ch, i) => {
+    if (i >= typed.length) return `<span class="text-slate-400">${escHtml(ch)}</span>`;
+    if (typed[i] === ch) { matchCnt++; return `<span class="text-emerald-700 bg-emerald-50 font-bold">${escHtml(ch)}</span>`; }
+    return `<span class="text-rose-700 bg-rose-100 font-extrabold underline">${escHtml(ch)}</span>`;
+  }).join('');
+  const progress = Math.min(100, Math.round((typed.length / Math.max(1, target.length)) * 100));
+  const acc = typed.length ? Math.round((matchCnt / Math.min(typed.length, target.length)) * 100) : 100;
+  const doneCnt = Object.values(state.copyDone).filter(Boolean).length;
+
+  return `
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <aside class="lg:col-span-4 space-y-2">
+        <div class="bg-emerald-950 text-white rounded-2xl p-4">
+          <h2 class="text-sm font-extrabold">📖 매일 1지문 필사 훈련 (${doneCnt}/${COPYING_TEXTS.length}편 완료)</h2>
+          <p class="text-[11px] text-emerald-200 mt-1">고득점 논술·공문서·대전시정 문체 체화 (타이핑 + 패드 손글씨)</p>
+        </div>
+        ${COPYING_TEXTS.map((c, i) => `
+          <button type="button" data-cpid="${c.id}" class="cp-select-btn w-full text-left p-3 rounded-2xl border transition ${cur.id===c.id ? 'bg-emerald-50 border-emerald-500 shadow-sm' : 'bg-white border-slate-200 hover:bg-slate-50'}">
+            <div class="flex items-center justify-between gap-2 mb-0.5">
+              <span class="text-[11px] font-extrabold text-emerald-800">${i+1}. ${c.cat}</span>
+              ${state.copyDone[c.id] ? '<span class="text-[11px] font-extrabold text-emerald-600">✅ 완료</span>' : ''}
+            </div>
+            <div class="text-xs font-bold text-slate-900">${escHtml(c.title)}</div>
+          </button>
+        `).join('')}
+      </aside>
+
+      <section class="lg:col-span-8 space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+            <div>
+              <span class="text-xs font-extrabold text-emerald-700">${cur.cat}</span>
+              <h3 class="text-base font-extrabold text-slate-900">${escHtml(cur.title)}</h3>
+            </div>
+            <div class="inline-flex rounded-xl bg-slate-100 p-1 border">
+              <button type="button" data-cpmode="typing" class="cpmode-btn px-3 py-1.5 rounded-lg text-xs font-extrabold ${state.copyMode==='typing' ? 'bg-emerald-800 text-white' : 'text-slate-600'}">⌨️ 타이핑 필사</button>
+              <button type="button" data-cpmode="hand" class="cpmode-btn px-3 py-1.5 rounded-lg text-xs font-extrabold ${state.copyMode==='hand' ? 'bg-emerald-800 text-white' : 'text-slate-600'}">✏️ 패드 손글씨 필사</button>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 q-text leading-loose select-text">
+            ${state.copyMode === 'typing' ? diffHtml : escHtml(target)}
+          </div>
+
+          ${state.copyMode === 'typing' ? `
+            <div class="space-y-2">
+              <div class="flex items-center justify-between text-xs font-bold">
+                <span>진행률: <strong class="text-emerald-700">${progress}%</strong> · 정확도: <strong class="${acc>=95?'text-emerald-700':'text-amber-700'}">${acc}%</strong></span>
+                <button type="button" id="clearCopyInputBtn" class="text-rose-600 hover:underline">입력 비우기</button>
+              </div>
+              <textarea id="copyTextarea" rows="5" placeholder="위 원문을 보며 한 글자씩 정확하게 따라 써 보세요..." class="w-full p-4 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 q-text">${escHtml(typed)}</textarea>
+            </div>
+          ` : `
+            <div class="space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-extrabold text-emerald-900">✏️ 애플펜슬/터치 필사 노트:</span>
+                  <button type="button" data-cpcolor="#0f172a" class="cp-color-btn px-2 py-1 rounded bg-slate-900 text-white font-bold">검정</button>
+                  <button type="button" data-cpcolor="#2563eb" class="cp-color-btn px-2 py-1 rounded bg-blue-600 text-white font-bold">파랑</button>
+                  <button type="button" data-cpcolor="#e11d48" class="cp-color-btn px-2 py-1 rounded bg-rose-600 text-white font-bold">빨강</button>
+                </div>
+                <div class="flex gap-1.5">
+                  <button type="button" id="copyPadUndoBtn" class="px-2.5 py-1 rounded-lg bg-slate-100 border font-bold">↩ 되돌리기</button>
+                  <button type="button" id="copyPadClearBtn" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-bold">🗑️ 지우기</button>
+                </div>
+              </div>
+              <div class="copy-pad-wrap rounded-2xl border-2 border-emerald-300 overflow-hidden">
+                <canvas id="copyPadCanvas" class="copy-pad-canvas"></canvas>
+              </div>
+            </div>
+          `}
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t">
+            <span class="text-xs text-slate-500">팁: 상단 🖨️ 인쇄 버튼을 누르면 A4 종이 필사지로도 출력됩니다.</span>
+            <button type="button" id="markCopyDoneBtn" class="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-extrabold">
+              ${state.copyDone[cur.id] ? '✅ 필사 완료됨 (다시 기록)' : '✅ 이 지문 필사 완료 체크'}
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>`;
+}
+
+function renderRadarTab() {
+  const wrongEntries = Object.entries(state.wrongIds).filter(([,v]) => !v.resolved);
+  const wrongQs = wrongEntries.map(([id, meta]) => {
+    const q = QUESTIONS.find(x => x.id === id);
+    return q ? { ...q, wrongCount: meta.count } : null;
+  }).filter(Boolean);
+  return `
+    <section class="bg-white rounded-2xl border border-slate-200 p-5 mb-5 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+      <div>
+        <h2 class="text-base sm:text-lg font-extrabold text-slate-900">📡 전투사슴 오답레이더 (${wrongQs.length}건 미격파)</h2>
+        <p class="text-xs text-slate-500 mt-0.5">NCS·대전시정 퀴즈 오답이 영구 축적됩니다. CSV·MD로 내보내 노트북LM에 바로 넣을 수 있습니다.</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" id="dlRadarMdBtn" class="px-3.5 py-2 rounded-xl bg-emerald-900 text-white text-xs font-extrabold">📥 MD 파일 저장</button>
+        <button type="button" id="dlRadarCsvBtn" class="px-3.5 py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold">📥 CSV 엑셀 저장</button>
+      </div>
+    </section>
+    ${wrongQs.length === 0 ? '<div class="bg-white rounded-2xl border p-10 text-center text-sm text-slate-500">🎯 현재 미격파 오답이 없습니다!</div>' :
+      `<div class="space-y-3">${wrongQs.map(q => `
+        <div class="bg-white rounded-2xl border border-rose-200 p-4 space-y-2 shadow-sm">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800">오답 ${q.wrongCount}회</span>
+              <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-900 text-white">${escHtml(q.lvLabel)}</span>
+            </div>
+            <button type="button" data-resolve="${q.id}" class="resolve-btn px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">✅ 격파 완료</button>
+          </div>
+          <p class="font-bold text-slate-900 text-sm">${escHtml(q.stem)}</p>
+          <div class="text-xs text-slate-700 bg-slate-50 p-3 rounded-xl border whitespace-pre-line"><strong>정답: ${getChoiceMark(q.answer)} ${escHtml(q.choices[q.answer])}</strong>\n${escHtml(q.explanation)}</div>
+        </div>`).join('')}</div>`}`;
+}
+
+// ===================== 6. INK ENGINE (CARD & COPY PAD) =====================
+const INK_PRESETS = {
+  red: { color: '#e11d48', width: 2.3, alpha: 0.95 },
+  blue: { color: '#2563eb', width: 2.3, alpha: 0.95 },
+  black: { color: '#0f172a', width: 2.1, alpha: 0.95 },
+  hl: { color: '#facc15', width: 15, alpha: 0.38 }
+};
+let activePen = 'red';
+let penOnlyMode = true;
+let copyPenColor = '#0f172a';
+function loadInk(key) { try { return JSON.parse(localStorage.getItem(key) || '{}'); } catch(e) { return {}; } }
+function saveInk(key, m) { try { localStorage.setItem(key, JSON.stringify(m)); } catch(e) {} }
+
+function drawStrokes(canvas, strokes) {
+  const rect = canvas.getBoundingClientRect();
+  const w = Math.max(1, Math.round(rect.width)), h = Math.max(1, Math.round(rect.height));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (canvas.width !== Math.round(w*dpr) || canvas.height !== Math.round(h*dpr)) {
+    canvas.width = Math.round(w*dpr); canvas.height = Math.round(h*dpr);
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  (strokes || []).forEach(st => {
+    if (!st.pts || !st.pts.length) return;
+    ctx.save(); ctx.strokeStyle = st.color || '#0f172a'; ctx.lineWidth = st.width || 2.2;
+    ctx.globalAlpha = st.alpha != null ? st.alpha : 0.95; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    st.pts.forEach((pt, i) => i===0 ? ctx.moveTo(pt[0]*w, pt[1]*h) : ctx.lineTo(pt[0]*w, pt[1]*h));
+    if (st.pts.length === 1) ctx.lineTo(st.pts[0][0]*w+0.5, st.pts[0][1]*h+0.5);
+    ctx.stroke(); ctx.restore();
+  });
+}
+
+function eraseNearPoint(strokes, ptNorm, canvas) {
+  const r = canvas.getBoundingClientRect();
+  const w = Math.max(1, r.width), h = Math.max(1, r.height);
+  const px = ptNorm[0] * w, py = ptNorm[1] * h, thr = 18;
+  let changed = false;
+  const next = strokes.filter(st => {
+    const hit = (st.pts || []).some(p => Math.hypot(p[0]*w - px, p[1]*h - py) <= thr);
+    if (hit) changed = true;
+    return !hit;
+  });
+  return { next, changed };
+}
+
+function bindInkCanvases() {
+  const map = loadInk(INK_KEY);
+  document.querySelectorAll('canvas[data-ink-canvas]').forEach(canvas => {
+    const qid = canvas.getAttribute('data-ink-canvas');
+    const wrap = document.querySelector(`[data-ink-wrap="${qid}"]`);
+    const bar = document.querySelector(`[data-ink-bar="${qid}"]`);
+    const btn = document.querySelector(`[data-ink-toggle="${qid}"]`);
+    const penBtn = bar ? bar.querySelector(`[data-ink-penonly="${qid}"]`) : null;
+    if (!wrap || !bar || !btn) return;
+    let strokes = Array.isArray(map[qid]) ? map[qid] : [];
+    if (strokes.length) btn.textContent = '✏️ 필기있음';
+    requestAnimationFrame(() => drawStrokes(canvas, strokes));
+
+    function syncPenOnlyUI() {
+      wrap.classList.toggle('pen-only', penOnlyMode);
+      if (penBtn) {
+        penBtn.textContent = penOnlyMode ? '🖐️ 펜전용 ON' : '🖐️ 펜전용 OFF';
+        penBtn.className = `ink-penonly-btn px-2 py-1 rounded-lg font-bold ${penOnlyMode ? 'bg-emerald-800 text-white' : 'bg-white text-slate-700 border border-slate-300'}`;
+      }
+    }
+    syncPenOnlyUI();
+
+    function setOn(on) {
+      wrap.classList.toggle('ink-active', on);
+      bar.classList.toggle('hidden', !on);
+      btn.textContent = on ? '✏️ 필기 중' : (strokes.length ? '✏️ 필기있음' : '✏️ 필기');
+      syncPenOnlyUI();
+      if (on) drawStrokes(canvas, strokes);
+    }
+    btn.onclick = () => setOn(!wrap.classList.contains('ink-active'));
+    if (penBtn) penBtn.onclick = () => { penOnlyMode = !penOnlyMode; syncPenOnlyUI(); showToast(penOnlyMode ? '🖐️ 펜전용 ON (손가락 스크롤 가능)' : '🖐️ 펜전용 OFF (손가락 필기 가능)'); };
+    bar.querySelector(`[data-ink-done="${qid}"]`).onclick = () => setOn(false);
+    bar.querySelector(`[data-ink-undo="${qid}"]`).onclick = () => {
+      strokes.pop(); const m = loadInk(INK_KEY); if (strokes.length) m[qid]=strokes; else delete m[qid]; saveInk(INK_KEY, m); drawStrokes(canvas, strokes);
+    };
+    bar.querySelector(`[data-ink-clear="${qid}"]`).onclick = () => {
+      strokes = []; const m = loadInk(INK_KEY); delete m[qid]; saveInk(INK_KEY, m); drawStrokes(canvas, strokes);
+    };
+    bar.querySelectorAll('.ink-pen-btn').forEach(pb => pb.onclick = () => { activePen = pb.getAttribute('data-ink-pen'); });
+
+    let drawing = false, cur = null;
+    const pt = ev => { const r = canvas.getBoundingClientRect(); return [Math.max(0,Math.min(1,(ev.clientX-r.left)/Math.max(1,r.width))), Math.max(0,Math.min(1,(ev.clientY-r.top)/Math.max(1,r.height)))]; };
+    const startDraw = ev => {
+      if (penOnlyMode && ev.pointerType === 'touch') return;
+      ev.preventDefault();
+      try{canvas.setPointerCapture(ev.pointerId);}catch(e){}
+      drawing = true;
+      const pNorm = pt(ev);
+      if (activePen === 'eraser') {
+        const res = eraseNearPoint(strokes, pNorm, canvas);
+        if (res.changed) { strokes = res.next; drawStrokes(canvas, strokes); }
+        cur = null;
+      } else {
+        const p = INK_PRESETS[activePen] || INK_PRESETS.red;
+        cur = {color:p.color,width:p.width,alpha:p.alpha,pts:[pNorm]};
+        strokes.push(cur);
+        drawStrokes(canvas, strokes);
+      }
+    };
+    wrap.addEventListener('pointerdown', ev => {
+      if (ev.pointerType === 'pen' && !wrap.classList.contains('ink-active')) {
+        setOn(true);
+        startDraw(ev);
+      }
+    }, { passive: false });
+    canvas.onpointerdown = ev => { if (!wrap.classList.contains('ink-active')) return; startDraw(ev); };
+    canvas.onpointermove = ev => {
+      if (!drawing) return;
+      if (penOnlyMode && ev.pointerType === 'touch') return;
+      ev.preventDefault();
+      const pNorm = pt(ev);
+      if (activePen === 'eraser') {
+        const res = eraseNearPoint(strokes, pNorm, canvas);
+        if (res.changed) { strokes = res.next; drawStrokes(canvas, strokes); }
+      } else if (cur) {
+        cur.pts.push(pNorm);
+        drawStrokes(canvas, strokes);
+      }
+    };
+    const end = ev => { if (!drawing) return; drawing=false; cur=null; try{canvas.releasePointerCapture(ev.pointerId);}catch(e){} const m=loadInk(INK_KEY); if (strokes.length) m[qid]=strokes; else delete m[qid]; saveInk(INK_KEY, m); };
+    canvas.onpointerup = end; canvas.onpointercancel = end;
+  });
+
+  // Hand copying pad
+  const pad = document.getElementById('copyPadCanvas');
+  if (pad) {
+    const cid = state.copyId;
+    const cmap = loadInk(COPY_INK_KEY);
+    let strokes = Array.isArray(cmap[cid]) ? cmap[cid] : [];
+    requestAnimationFrame(() => drawStrokes(pad, strokes));
+    let drawing = false, cur = null;
+    const pt = ev => { const r = pad.getBoundingClientRect(); return [Math.max(0,Math.min(1,(ev.clientX-r.left)/Math.max(1,r.width))), Math.max(0,Math.min(1,(ev.clientY-r.top)/Math.max(1,r.height)))]; };
+    pad.onpointerdown = ev => { ev.preventDefault(); try{pad.setPointerCapture(ev.pointerId);}catch(e){} drawing=true; cur={color:copyPenColor,width:2.3,alpha:0.95,pts:[pt(ev)]}; strokes.push(cur); drawStrokes(pad, strokes); };
+    pad.onpointermove = ev => { if (!drawing||!cur) return; ev.preventDefault(); cur.pts.push(pt(ev)); drawStrokes(pad, strokes); };
+    const end = ev => { if (!drawing) return; drawing=false; cur=null; try{pad.releasePointerCapture(ev.pointerId);}catch(e){} const m=loadInk(COPY_INK_KEY); m[cid]=strokes; saveInk(COPY_INK_KEY, m); };
+    pad.onpointerup = end; pad.onpointercancel = end;
+    document.getElementById('copyPadUndoBtn').onclick = () => { strokes.pop(); const m=loadInk(COPY_INK_KEY); m[cid]=strokes; saveInk(COPY_INK_KEY, m); drawStrokes(pad, strokes); };
+    document.getElementById('copyPadClearBtn').onclick = () => { strokes=[]; const m=loadInk(COPY_INK_KEY); delete m[cid]; saveInk(COPY_INK_KEY, m); drawStrokes(pad, strokes); };
+    document.querySelectorAll('.cp-color-btn').forEach(b => b.onclick = () => { copyPenColor = b.dataset.cpcolor; showToast('펜 색상 변경됨'); });
+  }
+}
+
+// ===================== 7. MAIN RENDER & EVENTS =====================
+function render() {
+  document.body.classList.remove('font-md','font-lg','theme-sepia','theme-dark');
+  if (state.fontSize==='md') document.body.classList.add('font-md');
+  if (state.fontSize==='lg') document.body.classList.add('font-lg');
+  if (state.themeMode==='sepia') document.body.classList.add('theme-sepia');
+  if (state.themeMode==='dark') document.body.classList.add('theme-dark');
+  document.getElementById('themeCycleBtn').textContent = state.themeMode==='dark' ? '🌙' : (state.themeMode==='sepia' ? '📜' : '☀️');
+
+  document.getElementById('modeInstantBtn').className = state.answerMode==='instant' ? 'px-2 py-1 rounded-md text-xs font-bold bg-emerald-400 text-slate-950' : 'px-2 py-1 rounded-md text-xs font-bold text-emerald-200';
+  document.getElementById('modeBatchBtn').className = state.answerMode==='batch' ? 'px-2 py-1 rounded-md text-xs font-bold bg-amber-400 text-slate-950' : 'px-2 py-1 rounded-md text-xs font-bold text-emerald-200';
+  document.querySelectorAll('.font-btn').forEach(b => b.className = `font-btn px-2 py-1 rounded-md text-xs font-bold ${b.dataset.font===state.fontSize?'bg-emerald-700 text-white':'text-emerald-200'}`);
+  document.querySelectorAll('.main-tab').forEach(b => {
+    const active = b.dataset.tab === state.tab;
+    b.className = `main-tab shrink-0 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold ${b.dataset.tab==='radar'?'flex items-center gap-1.5 ':''}${active?'bg-amber-400 text-slate-950':'text-emerald-100 hover:bg-emerald-800'}`;
+  });
+  document.getElementById('radarBadge').textContent = Object.values(state.wrongIds).filter(v=>!v.resolved).length;
+  updateDailyBadge();
+
+  const main = document.getElementById('appMain');
+  if (state.tab === 'ncs') main.innerHTML = renderNcsTab();
+  else if (state.tab === 'essay') main.innerHTML = renderEssayTab();
+  else if (state.tab === 'daejeon') main.innerHTML = renderDaejeonTab();
+  else if (state.tab === 'copying') main.innerHTML = renderCopyingTab();
+  else if (state.tab === 'radar') main.innerHTML = renderRadarTab();
+
+  bindInkCanvases();
+}
+
+// Header & Global Events
+document.getElementById('mainNav').addEventListener('click', e => {
+  const b = e.target.closest('.main-tab'); if (!b) return;
+  state.tab = b.dataset.tab; render();
+});
+document.getElementById('modeInstantBtn').onclick = () => { state.answerMode='instant'; saveState(); render(); };
+document.getElementById('modeBatchBtn').onclick = () => { state.answerMode='batch'; saveState(); render(); };
+document.querySelectorAll('.font-btn').forEach(b => b.onclick = () => { state.fontSize=b.dataset.font; saveState(); render(); });
+document.getElementById('themeCycleBtn').onclick = () => {
+  const ord = ['light','sepia','dark'];
+  state.themeMode = ord[(ord.indexOf(state.themeMode)+1)%3]; saveState(); render();
+};
+document.getElementById('forceUpdateAppBtn').onclick = async () => {
+  showToast('⚡ 최신 버전 캐시 새로고침 중...');
+  try {
+    if ('caches' in window) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
+    if ('serviceWorker' in navigator) { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.update().catch(()=>{}))); }
+  } catch(e) {}
+  setTimeout(() => location.reload(true), 250);
+};
+
+// AppMain Delegation
+document.getElementById('appMain').addEventListener('click', e => {
+  const nb = e.target.closest('.ncs-sub-btn'); if (nb) { state.ncsSub = nb.dataset.ncssub; render(); return; }
+  const nlv = e.target.closest('.ncs-lv-btn'); if (nlv) { state.ncsLv = nlv.dataset.ncslv === 'all' ? 'all' : Number(nlv.dataset.ncslv); render(); return; }
+  const lb = e.target.closest('.layout-btn'); if (lb) { state.layoutMode = lb.dataset.layout; saveState(); render(); return; }
+  const pg = e.target.closest('.pg-btn'); if (pg) { state.pageMap[pg.dataset.pgscope] = Number(pg.dataset.pg); render(); window.scrollTo({top:0,behavior:'smooth'}); return; }
+  const dm = e.target.closest('.dmode-btn'); if (dm) { state.drillMode = dm.dataset.dmode; generateDrill(); render(); return; }
+  const da = e.target.closest('.dans-btn');
+  if (da && !state.drillAnswered) {
+    state.drillAnswered = true; state.drillTotal++;
+    const ok = Number(da.dataset.dans) === state.drillCurrent.answer;
+    if (ok) { state.drillCorrect++; state.drillStreak++; } else state.drillStreak = 0;
+    recordDaily(ok); saveState(); render(); return;
+  }
+  if (e.target.closest('#nextDrillBtn')) { generateDrill(); render(); return; }
+
+  const cb = e.target.closest('.choice-btn');
+  if (cb) {
+    const qid = cb.dataset.qid, cidx = Number(cb.dataset.cidx);
+    const q = QUESTIONS.find(x => x.id === qid); if (!q) return;
+    const first = state.answers[qid] === undefined;
+    state.answers[qid] = cidx;
+    if (first) recordDaily(cidx === q.answer);
+    if (state.answerMode === 'instant' && cidx !== q.answer) {
+      const p = state.wrongIds[qid] || { count: 0, resolved: false };
+      state.wrongIds[qid] = { count: p.count + 1, resolved: false };
+    }
+    saveState(); render(); return;
+  }
+
+  const gb = e.target.closest('.grade-btn');
+  if (gb) {
+    const sc = gb.dataset.grade;
+    state.batchGraded[sc] = !state.batchGraded[sc];
+    if (state.batchGraded[sc]) {
+      LAST_ACTIVE_QS.forEach(q => {
+        if (state.answers[q.id] !== undefined && state.answers[q.id] !== q.answer) {
+          const p = state.wrongIds[q.id] || { count: 0, resolved: false };
+          state.wrongIds[q.id] = { count: p.count + 1, resolved: false };
+        }
+      });
+      saveState();
+    }
+    render(); return;
+  }
+
+  // Essay controls
+  const esb = e.target.closest('.es-select-btn'); if (esb) { state.essayId = esb.dataset.esid; render(); return; }
+  if (e.target.closest('#toggleEssayModelBtn')) { state.essayModelOpen[state.essayId] = !state.essayModelOpen[state.essayId]; render(); return; }
+  if (e.target.closest('#saveEssayLogBtn')) { recordDaily(true); saveState(); showToast('🏆 오늘 논술 1편 학습이 일일 기록에 저장되었습니다!'); render(); return; }
+  if (e.target.closest('#essayTimerToggleBtn')) {
+    if (state.essayTimerRunning) { clearInterval(state.essayTimerHandle); state.essayTimerRunning = false; }
+    else {
+      state.essayTimerRunning = true;
+      state.essayTimerHandle = setInterval(() => {
+        if (state.essayTimerSec > 0) state.essayTimerSec--;
+        const el = document.getElementById('essayTimerDisplay');
+        if (el) el.textContent = `⏱️ ${String(Math.floor(state.essayTimerSec/60)).padStart(2,'0')}:${String(state.essayTimerSec%60).padStart(2,'0')}`;
+      }, 1000);
+    }
+    render(); return;
+  }
+  if (e.target.closest('#essayTimerResetBtn')) { clearInterval(state.essayTimerHandle); state.essayTimerRunning = false; state.essayTimerSec = 3600; render(); return; }
+
+  // Daejeon quote copy
+  const cq = e.target.closest('.copy-quote-btn');
+  if (cq) {
+    const txt = cq.dataset.copyquote;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(() => showToast('📋 논술 인용 문구 복사 완료!')).catch(() => {});
+    } else {
+      const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast('📋 논술 인용 문구 복사 완료!'); } catch(_) {}
+      ta.remove();
+    }
+    return;
+  }
+
+  // Copying controls
+  const cpb = e.target.closest('.cp-select-btn'); if (cpb) { state.copyId = cpb.dataset.cpid; render(); return; }
+  const cpm = e.target.closest('.cpmode-btn'); if (cpm) { state.copyMode = cpm.dataset.cpmode; render(); return; }
+  if (e.target.closest('#clearCopyInputBtn')) { state.copyInputs[state.copyId] = ''; saveState(); render(); return; }
+  if (e.target.closest('#markCopyDoneBtn')) { state.copyDone[state.copyId] = true; recordDaily(true); saveState(); showToast('✅ 필사 완료 기록 저장!'); render(); return; }
+
+  // Radar controls
+  const rb = e.target.closest('.resolve-btn');
+  if (rb) { if (state.wrongIds[rb.dataset.resolve]) { state.wrongIds[rb.dataset.resolve].resolved = true; saveState(); showToast('✅ 오답 격파 완료!'); render(); } return; }
+  if (e.target.closest('#dlRadarMdBtn') || e.target.closest('#dlRadarCsvBtn')) {
+    const entries = Object.entries(state.wrongIds).filter(([,v]) => !v.resolved);
+    if (!entries.length) { showToast('내보낼 미격파 오답이 없습니다.'); return; }
+    const isCsv = Boolean(e.target.closest('#dlRadarCsvBtn'));
+    let content = '', fname = '';
+    if (isCsv) {
+      const esc = v => '"' + String(v||'').replace(/"/g,'""').replace(/\r?\n/g,' ') + '"';
+      content = ['ID,영역,배지,오답횟수,발문,정답,해설'].concat(entries.map(([id,m]) => {
+        const q = QUESTIONS.find(x=>x.id===id); if (!q) return '';
+        return [q.id, q.area, q.lvLabel, m.count, q.stem, `${getChoiceMark(q.answer)} ${q.choices[q.answer]}`, q.explanation].map(esc).join(',');
+      })).join('\n');
+      fname = `전투사슴_오답레이더_${getTodayKey()}.csv`;
+    } else {
+      content = ['# 🦌 전투사슴 오답레이더 (' + getTodayKey() + ')', ''].concat(entries.map(([id,m]) => {
+        const q = QUESTIONS.find(x=>x.id===id); if (!q) return '';
+        return `## [${q.lvLabel}] ${q.id} (오답 ${m.count}회)\n- **발문**: ${q.stem}\n- **정답**: ${getChoiceMark(q.answer)} ${q.choices[q.answer]}\n- **해설**: ${q.explanation}\n`;
+      })).join('\n');
+      fname = `전투사슴_오답레이더_${getTodayKey()}.md`;
+    }
+    const blob = new Blob(['\uFEFF' + content], { type: isCsv ? 'text/csv;charset=utf-8' : 'text/markdown;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 200);
+    showToast('📥 오답레이더 저장 완료!');
+  }
+});
+
+document.getElementById('appMain').addEventListener('input', e => {
+  if (e.target && e.target.id === 'essayTextarea') {
+    state.essayDrafts[state.essayId] = e.target.value;
+    saveState();
+    const el = document.getElementById('essayCharCount');
+    if (el) el.textContent = `공백포함 ${e.target.value.length}자 / 공백제외 ${e.target.value.replace(/\s/g,'').length}자`;
+  }
+  if (e.target && e.target.id === 'copyTextarea') {
+    const pos = e.target.selectionStart;
+    state.copyInputs[state.copyId] = e.target.value;
+    saveState();
+    render();
+    const ta = document.getElementById('copyTextarea');
+    if (ta) { ta.focus(); try { ta.setSelectionRange(pos, pos); } catch(_) {} }
+  }
+});
+
+document.getElementById('appMain').addEventListener('change', e => {
+  const ec = e.target.closest('.es-check-el');
+  if (ec) {
+    if (!state.essayChecks[state.essayId]) state.essayChecks[state.essayId] = {};
+    state.essayChecks[state.essayId][ec.dataset.escheck] = ec.checked;
+    saveState();
+  }
+});
+
+// Modals: Print, Reset, DailyLog
+(function initModals() {
+  const pm = document.getElementById('printModal');
+  document.getElementById('openPrintModalBtn').onclick = () => pm.classList.remove('hidden');
+  document.getElementById('closePrintModalBtn').onclick = () => pm.classList.add('hidden');
+  function doPrint(mode) {
+    const sheet = document.getElementById('bdPrintSheet');
+    if (state.tab === 'copying') {
+      const cur = COPYING_TEXTS.find(c => c.id === state.copyId) || COPYING_TEXTS[0];
+      sheet.innerHTML = `<div class="bdp-head"><div class="bdp-title">🦌 전투사슴 — A4 손글씨 필사지</div><div class="bdp-meta">${cur.cat} · ${getTodayKey()}</div></div>
+        <div class="bdp-item"><div class="bdp-stmt">${escHtml(cur.title)}</div><div style="font-size:10.5pt;line-height:1.9;background:#f8fafc;padding:10px;border-radius:6px;margin-bottom:14px">${escHtml(cur.text)}</div>
+        ${Array.from({length: 14}).map(() => '<div class="bdp-copy-lines"></div>').join('')}</div>`;
+    } else if (state.tab === 'essay') {
+      const cur = ESSAY_TOPICS.find(t => t.id === state.essayId) || ESSAY_TOPICS[0];
+      sheet.innerHTML = `<div class="bdp-head"><div class="bdp-title">🦌 전투사슴 — 대전시 전입시험 논술 답안지</div><div class="bdp-meta">${cur.cat} · ${getTodayKey()}</div></div>
+        <div class="bdp-item"><div class="bdp-stmt">[논제] ${escHtml(cur.title)}</div>
+        <div style="font-size:9pt;margin-bottom:10px"><strong>핵심 키워드:</strong> ${cur.keywords.join(', ')}</div>
+        ${mode === 'review' ? `<div class="bdp-ans"><strong>[모범답안]</strong>\n${escHtml(cur.modelAnswer)}</div>` : Array.from({length: 18}).map(() => '<div class="bdp-copy-lines"></div>').join('')}</div>`;
+    } else {
+      const list = LAST_ACTIVE_QS.length ? LAST_ACTIVE_QS : QUESTIONS;
+      sheet.innerHTML = `<div class="bdp-head"><div class="bdp-title">🦌 전투사슴 — 대전시 전입시험 실전 문제지</div><div class="bdp-meta">${list.length}문항 · ${getTodayKey()}</div></div>
+        <div class="${mode==='2col'?'bdp-grid-2col':''}">${list.map((q,i) => `<div class="bdp-item">
+          <div class="bdp-qhead"><strong>${i+1}번</strong><span>${escHtml(q.lvLabel)}</span></div>
+          <div class="bdp-stmt">${escHtml(q.stem)}</div>
+          ${q.passage ? `<div style="font-size:9pt;background:#fafafa;padding:6px;border:1px solid #cbd5e1;margin-bottom:6px">${escHtml(q.passage)}</div>` : ''}
+          ${q.tableHtml || ''}
+          <div style="font-size:9.3pt;margin-top:4px">${(q.choices||[]).map((c,ci)=>`<div>${getChoiceMark(ci)} ${escHtml(c)}</div>`).join('')}</div>
+          ${mode==='1col' ? '<div class="bdp-scratch">손풀이 여백</div>' : ''}
+          ${mode==='review' ? `<div class="bdp-ans"><strong>정답: ${getChoiceMark(q.answer)}</strong>\n${escHtml(q.explanation)}</div>` : ''}
+        </div>`).join('')}</div>`;
+    }
+    pm.classList.add('hidden');
+    setTimeout(() => window.print(), 120);
+  }
+  document.getElementById('print1ColBtn').onclick = () => doPrint('1col');
+  document.getElementById('print2ColBtn').onclick = () => doPrint('2col');
+  document.getElementById('printReviewBtn').onclick = () => doPrint('review');
+
+  const rm = document.getElementById('resetModal');
+  document.getElementById('openResetModalBtn').onclick = () => {
+    document.getElementById('resetStatsBox').innerHTML =
+      `<div>• 현재 객관식 마킹: <b>${Object.keys(state.answers).length}문항</b></div>` +
+      `<div>• 🛡️ 영구 보존 누적 오답: <b class="text-rose-700">${Object.keys(state.wrongIds).length}문항</b></div>` +
+      `<div>• 🛡️ 보존 중인 필사 완료: <b class="text-emerald-700">${Object.values(state.copyDone).filter(Boolean).length}편</b></div>`;
+    rm.classList.remove('hidden');
+  };
+  document.getElementById('closeResetModalBtn').onclick = () => rm.classList.add('hidden');
+  document.getElementById('resetAnswersBtn').onclick = () => {
+    state.answers = {}; state.batchGraded = {}; saveState(); rm.classList.add('hidden'); render();
+    showToast('🔄 객관식 마킹을 비우고 새 회독을 시작했습니다! (오답·논술·필사 보존)');
+  };
+
+  const dm = document.getElementById('dailyLogModal');
+  document.getElementById('openDailyLogBtn').onclick = () => {
+    const keys = Object.keys(state.dailyLogs).sort((a,b)=>b.localeCompare(a)).slice(0,14);
+    const total = Object.values(state.dailyLogs).reduce((s,r)=>s+(r.solved||0),0);
+    document.getElementById('dailyLogModalBody').innerHTML = `
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-center"><div class="text-xs font-bold text-amber-800">🔥 연속 스트릭</div><div class="text-2xl font-black text-amber-950">${computeStreak()}일</div></div>
+        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-center"><div class="text-xs font-bold text-emerald-800">📊 누적 학습</div><div class="text-2xl font-black text-emerald-950">${total}건</div></div>
+      </div>
+      <div class="space-y-1.5">${keys.length ? keys.map(k => `<div class="flex justify-between p-2.5 rounded-xl bg-slate-50 border text-xs"><span class="font-bold">${k}</span><span class="font-extrabold text-emerald-800">${state.dailyLogs[k].solved}건 완료</span></div>`).join('') : '<div class="text-center text-xs text-slate-500 py-6">아직 기록이 없습니다.</div>'}</div>`;
+    dm.classList.remove('hidden');
+  };
+  document.getElementById('closeDailyLogModalBtn').onclick = () => dm.classList.add('hidden');
+})();
+
+// 🔒 PIN Lock Logic (7231 Auto-Lock + Keyboard + Re-Lock)
+function updatePinDots() {
+  document.querySelectorAll('#pinDots span').forEach((d, i) => {
+    d.className = i < state.pinInput.length ? 'w-4 h-4 rounded-full border-2 border-emerald-600 bg-emerald-600' : 'w-4 h-4 rounded-full border-2 border-slate-300 bg-white';
+  });
+}
+(function checkPin() {
+  try { if (localStorage.getItem(PIN_KEY) === state.pinCode) document.getElementById('pinModal').classList.add('hidden'); } catch(e) {}
+})();
+document.getElementById('openPinBtn').onclick = () => {
+  try { localStorage.removeItem(PIN_KEY); } catch(e) {}
+  state.pinInput = ''; document.getElementById('pinError').textContent = ''; updatePinDots();
+  document.getElementById('pinModal').classList.remove('hidden');
+  showToast('🔒 화면을 잠갔습니다.');
+};
+document.querySelectorAll('.pin-key').forEach(b => b.onclick = () => {
+  if (state.pinInput.length >= 4) return;
+  state.pinInput += b.dataset.pin; updatePinDots();
+  if (state.pinInput.length === 4) {
+    if (state.pinInput === state.pinCode) {
+      try { localStorage.setItem(PIN_KEY, state.pinCode); } catch(e) {}
+      document.getElementById('pinModal').classList.add('hidden');
+      showToast('🔓 전투사슴 잠금 해제!');
+    } else {
+      document.getElementById('pinError').textContent = 'PIN이 일치하지 않습니다.';
+      setTimeout(() => { state.pinInput = ''; updatePinDots(); }, 500);
+    }
+  }
+});
+document.getElementById('pinClearBtn').onclick = () => { state.pinInput=''; document.getElementById('pinError').textContent=''; updatePinDots(); };
+document.getElementById('pinBackBtn').onclick = () => { state.pinInput=state.pinInput.slice(0,-1); updatePinDots(); };
+document.addEventListener('keydown', e => {
+  const m = document.getElementById('pinModal');
+  if (!m || m.classList.contains('hidden')) return;
+  if (/^[0-9]$/.test(e.key)) document.querySelector(`.pin-key[data-pin="${e.key}"]`)?.click();
+  else if (e.key === 'Backspace') document.getElementById('pinBackBtn')?.click();
+});
+
+if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(()=>{})); }
+fetch('./db/questions_bd.json').then(r => r.ok ? r.json() : null).then(d => {
+  if (Array.isArray(d) && d.length) { QUESTIONS = d; render(); showToast(`🦌 전투사슴 DB ${d.length}제 + 논술 6선 + 시정 브리핑 + 필사 16편 로드 완료!`); }
+}).catch(() => {});
+
+loadState();
+render();
+</script>
+</body>
+</html>
