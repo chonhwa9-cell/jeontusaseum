@@ -1158,7 +1158,7 @@ if (!window._bdPalmGuardBound) {
 function loadInk(key) { try { return JSON.parse(localStorage.getItem(key) || '{}'); } catch(e) { return {}; } }
 function saveInk(key, m) { try { localStorage.setItem(key, JSON.stringify(m)); } catch(e) {} }
 
-function drawStrokes(canvas, strokes) {
+function syncCanvasSize(canvas) {
   const rect = canvas.getBoundingClientRect();
   const w = Math.max(1, Math.round(rect.width)), h = Math.max(1, Math.round(rect.height));
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -1167,16 +1167,74 @@ function drawStrokes(canvas, strokes) {
   }
   const ctx = canvas.getContext('2d');
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h, rect };
+}
+
+function drawStrokes(canvas, strokes) {
+  const { ctx, w, h } = syncCanvasSize(canvas);
   ctx.clearRect(0, 0, w, h);
   (strokes || []).forEach(st => {
     if (!st.pts || !st.pts.length) return;
-    ctx.save(); ctx.strokeStyle = st.color || '#0f172a'; ctx.lineWidth = st.width || 2.2;
-    ctx.globalAlpha = st.alpha != null ? st.alpha : 0.95; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.beginPath();
-    st.pts.forEach((pt, i) => i===0 ? ctx.moveTo(pt[0]*w, pt[1]*h) : ctx.lineTo(pt[0]*w, pt[1]*h));
-    if (st.pts.length === 1) ctx.lineTo(st.pts[0][0]*w+0.5, st.pts[0][1]*h+0.5);
-    ctx.stroke(); ctx.restore();
+    ctx.save();
+    ctx.strokeStyle = st.color || '#0f172a';
+    ctx.fillStyle = st.color || '#0f172a';
+    ctx.lineWidth = st.width || 2.0;
+    ctx.globalAlpha = st.alpha != null ? st.alpha : 0.95;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const pts = st.pts;
+    if (pts.length === 1) {
+      ctx.beginPath();
+      ctx.arc(pts[0][0]*w, pts[0][1]*h, Math.max(0.8, (st.width||2.0)/2), 0, Math.PI*2);
+      ctx.fill();
+    } else if (pts.length === 2) {
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0]*w, pts[0][1]*h);
+      ctx.lineTo(pts[1][0]*w, pts[1][1]*h);
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0]*w, pts[0][1]*h);
+      for (let i = 1; i < pts.length - 1; i++) {
+        const mx = (pts[i][0] + pts[i+1][0]) * 0.5 * w;
+        const my = (pts[i][1] + pts[i+1][1]) * 0.5 * h;
+        ctx.quadraticCurveTo(pts[i][0]*w, pts[i][1]*h, mx, my);
+      }
+      const last = pts[pts.length - 1];
+      ctx.lineTo(last[0]*w, last[1]*h);
+      ctx.stroke();
+    }
+    ctx.restore();
   });
+}
+
+function drawIncrementalDot(canvas, st, pNorm) {
+  const { ctx, w, h } = syncCanvasSize(canvas);
+  ctx.save();
+  ctx.fillStyle = st.color || '#0f172a';
+  ctx.globalAlpha = st.alpha != null ? st.alpha : 0.95;
+  ctx.beginPath();
+  ctx.arc(pNorm[0]*w, pNorm[1]*h, Math.max(0.8, (st.width||2.0)/2), 0, Math.PI*2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawIncrementalSeg(canvas, st, p1, p2, rect) {
+  const w = Math.max(1, Math.round(rect.width)), h = Math.max(1, Math.round(rect.height));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.save();
+  ctx.strokeStyle = st.color || '#0f172a';
+  ctx.lineWidth = st.width || 2.0;
+  ctx.globalAlpha = st.alpha != null ? st.alpha : 0.95;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(p1[0]*w, p1[1]*h);
+  ctx.lineTo(p2[0]*w, p2[1]*h);
+  ctx.stroke();
+  ctx.restore();
 }
 
 function eraseNearPoint(strokes, ptNorm, canvas) {
@@ -1232,24 +1290,25 @@ function bindInkCanvases() {
     };
     bar.querySelectorAll('.ink-pen-btn').forEach(pb => pb.onclick = () => { activePen = pb.getAttribute('data-ink-pen'); });
 
-    let drawing = false, cur = null, activePointerId = null;
-    const pt = ev => { const r = canvas.getBoundingClientRect(); return [Math.max(0,Math.min(1,(ev.clientX-r.left)/Math.max(1,r.width))), Math.max(0,Math.min(1,(ev.clientY-r.top)/Math.max(1,r.height)))]; };
+    let drawing = false, cur = null, activePointerId = null, cachedRect = null;
+    const ptWithRect = (ev, r) => [Math.max(0,Math.min(1,(ev.clientX-r.left)/Math.max(1,r.width))), Math.max(0,Math.min(1,(ev.clientY-r.top)/Math.max(1,r.height)))];
     const end = ev => {
       if (!drawing) return;
       if (ev && activePointerId !== null && ev.pointerId !== activePointerId) return;
-      drawing = false; cur = null;
+      drawing = false; cur = null; cachedRect = null;
       const pid = activePointerId; activePointerId = null;
       if (pid !== null) { try{canvas.releasePointerCapture(pid);}catch(e){} }
+      drawStrokes(canvas, strokes);
       const m=loadInk(INK_KEY); if (strokes.length) m[qid]=strokes; else delete m[qid]; saveInk(INK_KEY, m);
     };
     const startDraw = ev => {
       if (penOnlyMode && ev.pointerType === 'touch') return;
-      if (ev.pointerType === 'pen' && ev.buttons === 0) return;
       if (drawing && activePointerId !== null && ev.pointerId !== activePointerId) return;
       ev.preventDefault();
       try{canvas.setPointerCapture(ev.pointerId);}catch(e){}
       drawing = true; activePointerId = ev.pointerId;
-      const pNorm = pt(ev);
+      cachedRect = syncCanvasSize(canvas).rect;
+      const pNorm = ptWithRect(ev, cachedRect);
       if (activePen === 'eraser') {
         const res = eraseNearPoint(strokes, pNorm, canvas);
         if (res.changed) { strokes = res.next; drawStrokes(canvas, strokes); }
@@ -1258,11 +1317,11 @@ function bindInkCanvases() {
         const p = INK_PRESETS[activePen] || INK_PRESETS.red;
         cur = {color:p.color,width:p.width,alpha:p.alpha,pts:[pNorm]};
         strokes.push(cur);
-        drawStrokes(canvas, strokes);
+        drawIncrementalDot(canvas, cur, pNorm);
       }
     };
     wrap.addEventListener('pointerdown', ev => {
-      if (ev.pointerType === 'pen' && ev.buttons !== 0 && !wrap.classList.contains('ink-active')) {
+      if (ev.pointerType === 'pen' && !wrap.classList.contains('ink-active')) {
         setOn(true);
         startDraw(ev);
       }
@@ -1271,15 +1330,20 @@ function bindInkCanvases() {
     canvas.onpointermove = ev => {
       if (!drawing || ev.pointerId !== activePointerId) return;
       if (penOnlyMode && ev.pointerType === 'touch') return;
-      if (ev.buttons === 0 || (ev.pointerType === 'pen' && ev.pressure === 0)) { end(ev); return; }
       ev.preventDefault();
-      const pNorm = pt(ev);
-      if (activePen === 'eraser') {
-        const res = eraseNearPoint(strokes, pNorm, canvas);
-        if (res.changed) { strokes = res.next; drawStrokes(canvas, strokes); }
-      } else if (cur) {
-        cur.pts.push(pNorm);
-        drawStrokes(canvas, strokes);
+      const r = cachedRect || (cachedRect = canvas.getBoundingClientRect());
+      const evs = ev.getCoalescedEvents ? ev.getCoalescedEvents() : [ev];
+      const list = evs.length ? evs : [ev];
+      for (let i = 0; i < list.length; i++) {
+        const pNorm = ptWithRect(list[i], r);
+        if (activePen === 'eraser') {
+          const res = eraseNearPoint(strokes, pNorm, canvas);
+          if (res.changed) { strokes = res.next; drawStrokes(canvas, strokes); }
+        } else if (cur) {
+          const prev = cur.pts[cur.pts.length - 1];
+          cur.pts.push(pNorm);
+          drawIncrementalSeg(canvas, cur, prev, pNorm, r);
+        }
       }
     };
     canvas.onpointerup = end; canvas.onpointercancel = end; canvas.onlostpointercapture = end;
@@ -1335,38 +1399,46 @@ function bindInkCanvases() {
       padWrap.addEventListener('touchmove', blockTouchScroll, { passive: false });
     }
 
-    let drawing = false, cur = null, activePointerId = null;
-    const pt = ev => { const r = pad.getBoundingClientRect(); return [Math.max(0,Math.min(1,(ev.clientX-r.left)/Math.max(1,r.width))), Math.max(0,Math.min(1,(ev.clientY-r.top)/Math.max(1,r.height)))]; };
+    let drawing = false, cur = null, activePointerId = null, cachedRect = null;
+    const ptWithRect = (ev, r) => [Math.max(0,Math.min(1,(ev.clientX-r.left)/Math.max(1,r.width))), Math.max(0,Math.min(1,(ev.clientY-r.top)/Math.max(1,r.height)))];
     const end = ev => {
       if (!drawing) return;
       if (ev && activePointerId !== null && ev.pointerId !== activePointerId) return;
-      drawing = false; cur = null;
+      drawing = false; cur = null; cachedRect = null;
       const pid = activePointerId; activePointerId = null;
       if (pid !== null) { try{pad.releasePointerCapture(pid);}catch(e){} }
+      drawStrokes(pad, strokes);
       const m=loadInk(COPY_INK_KEY); m[cid]=strokes; saveInk(COPY_INK_KEY, m);
     };
     pad.oncontextmenu = ev => ev.preventDefault();
     pad.onselectstart = ev => ev.preventDefault();
     pad.onpointerdown = ev => {
       if (penOnlyMode && ev.pointerType === 'touch') return;
-      if (ev.pointerType === 'pen' && ev.buttons === 0) return;
       if (drawing && activePointerId !== null && ev.pointerId !== activePointerId) return;
       ev.preventDefault();
       try{pad.setPointerCapture(ev.pointerId);}catch(e){}
       if (ev.pointerType === 'pen') window._bdLastPenDrawTs = Date.now();
       drawing = true; activePointerId = ev.pointerId;
-      cur = {color:copyPenColor,width:2.3,alpha:0.95,pts:[pt(ev)]};
+      cachedRect = syncCanvasSize(pad).rect;
+      const pNorm = ptWithRect(ev, cachedRect);
+      cur = {color:copyPenColor,width:1.9,alpha:0.96,pts:[pNorm]};
       strokes.push(cur);
-      drawStrokes(pad, strokes);
+      drawIncrementalDot(pad, cur, pNorm);
     };
     pad.onpointermove = ev => {
       if (!drawing || !cur || ev.pointerId !== activePointerId) return;
       if (penOnlyMode && ev.pointerType === 'touch') return;
-      if (ev.buttons === 0 || (ev.pointerType === 'pen' && ev.pressure === 0)) { end(ev); return; }
       if (ev.pointerType === 'pen') window._bdLastPenDrawTs = Date.now();
       ev.preventDefault();
-      cur.pts.push(pt(ev));
-      drawStrokes(pad, strokes);
+      const r = cachedRect || (cachedRect = pad.getBoundingClientRect());
+      const evs = ev.getCoalescedEvents ? ev.getCoalescedEvents() : [ev];
+      const list = evs.length ? evs : [ev];
+      for (let i = 0; i < list.length; i++) {
+        const pNorm = ptWithRect(list[i], r);
+        const prev = cur.pts[cur.pts.length - 1];
+        cur.pts.push(pNorm);
+        drawIncrementalSeg(pad, cur, prev, pNorm, r);
+      }
     };
     pad.onpointerup = end; pad.onpointercancel = end; pad.onlostpointercapture = end;
     document.getElementById('copyPadUndoBtn').onclick = () => { strokes.pop(); const m=loadInk(COPY_INK_KEY); m[cid]=strokes; saveInk(COPY_INK_KEY, m); drawStrokes(pad, strokes); };
