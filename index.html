@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="전투사슴" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-  <title>🦌 전투사슴 — 대전시 본청 전입시험 통합 PWA v2.1.4</title>
+  <title>🦌 전투사슴 — 대전시 본청 전입시험 통합 PWA v2.1.7</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap');
@@ -109,6 +109,26 @@
     </div>
   </div>
 
+  <!-- ☁️ 구글 드라이브 자동 연동 모달 -->
+  <div id="driveSyncModal" class="hidden fixed inset-0 z-[9998] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-5 border border-emerald-200 text-slate-900">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-extrabold flex items-center gap-1.5">☁️ 구글 드라이브 자동 연동</h3>
+        <button type="button" id="closeDriveSyncBtn" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-600">닫기</button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed mb-3">
+        구글 앱스 스크립트(Apps Script) 웹앱 URL을 1회만 등록해 두면, 이후 깃허브 재업로드 없이 드라이브에 올린 최신 문제·브리핑·논술·필사 자료가 <b>⚡갱신</b> 버튼만으로 즉시 반영됩니다.
+      </p>
+      <label class="block text-xs font-bold text-slate-700 mb-1" for="driveSyncUrlInput">Apps Script 웹앱 URL</label>
+      <input type="url" id="driveSyncUrlInput" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 mb-2.5" />
+      <div id="driveSyncStatusText" class="text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-2.5 mb-3 leading-relaxed"></div>
+      <div class="flex flex-wrap gap-2 justify-end">
+        <button type="button" id="clearDriveSyncBtn" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-xs font-bold text-rose-700">연동 해제</button>
+        <button type="button" id="saveDriveSyncBtn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-xs font-bold text-white shadow-sm">저장 &amp; 즉시 동기화</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Top Header -->
   <header class="sticky top-0 z-30 bg-emerald-950 text-white shadow-md border-b border-emerald-900">
     <div class="max-w-6xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
@@ -117,7 +137,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-base sm:text-lg font-extrabold tracking-tight">전투사슴</h1>
-            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-400/30">v2.1.4 대전시 전입</span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-400/30">v2.1.7 대전시 전입</span>
           </div>
           <p class="text-[11px] text-emerald-200/80 hidden sm:block">NCS 적성 · 대전시 정책논술 · 2027 대전시정 전문가 · 타이핑/손글씨 필사</p>
         </div>
@@ -140,6 +160,7 @@
         <button type="button" id="openResetModalBtn" class="px-2.5 py-1.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-xs font-bold text-indigo-100">🔄 새 회독</button>
         <button type="button" id="themeCycleBtn" class="px-2 py-1.5 rounded-lg bg-emerald-900 hover:bg-emerald-800 border border-emerald-700 text-xs font-bold">☀️</button>
         <button type="button" id="forceUpdateAppBtn" class="px-2 py-1.5 rounded-lg bg-emerald-900 hover:bg-emerald-800 border border-emerald-700 text-xs font-bold text-emerald-200">⚡갱신</button>
+        <button type="button" id="openDriveSyncBtn" class="px-2 py-1.5 rounded-lg bg-emerald-900 hover:bg-emerald-800 border border-emerald-700 text-xs font-bold text-cyan-200">☁️ 연동</button>
         <button type="button" id="openPinBtn" class="px-2 py-1.5 rounded-lg bg-emerald-900 hover:bg-emerald-800 border border-emerald-700 text-xs font-bold text-amber-300">🔒 PIN</button>
       </div>
     </div>
@@ -226,12 +247,12 @@
   </div>
 
   <footer class="bg-white border-t border-slate-200 py-3 px-4 text-center text-xs text-slate-500">
-    🦌 전투사슴 v2.1.4 · 대전광역시 본청 전입시험 전용 (자동 PIN락 · 패드 필기 · 3모드 인쇄 · 누적오답 영구보존)
+    🦌 전투사슴 v2.1.7 · 대전광역시 본청 전입시험 전용 (자동 PIN락 · 패드 필기 · 3모드 인쇄 · 누적오답 영구보존)
   </footer>
 
 <script>
 // ===================== 1. DATA: 대전시정 브리핑 · 논술 6선 · 필사 8편 =====================
-const DAEJEON_BRIEFINGS = [
+let DAEJEON_BRIEFINGS = [
   {"id": "BRF-3D-20261210-01", "cat": "예산확정·의회심사", "title": "대전시의회 예결특위, 2027 본예산안(8조 84.9억) 의결 — 총 130억 원(일반 50.8억·특별 79.2억) 삭감·내부유보금 전환", "date": "2026-12-10", "url": "https://www.news1.kr/local/daejeon-chungnam/6380518", "summary": "대전시의회 예결특위(12월 8일 의결, 12월 15일 본회의 최종 확정 예정)가 2027년도 대전시 본예산안(8조 84억 8,900만 원, 전년 대비 +13.5%) 중 일반회계 41건 50억 8,098만 원과 특별회계 2건 79억 2,300만 원 등 약 130억 원을 삭감해 내부유보금으로 계상하고, 기금운용계획안(7,239억 6,500만 원) 지출 1건 5억 원을 삭감해 예치금으로 전환함. 심사 과정에서 예산 확정 전 계약 공고 등 사전 행정절차 위반 방지, 주민참여예산 저조한 집행률 개선, 지방채 부담 완화, 시내버스 준공영제 표준운송원가 검증, 온통대전 QR키트 단계적 확대, 설계 미완료 시설비 편성 지양 등이 집중 지적됨.", "quote": "지방의회 예산 삭감·내부유보금 전환의 재정법적 구조(지방자치법상 의회의 감액권과 증액 시 단체장 동의) 및 사전 행정절차(설계·예산 확정 후 발주) 준수 원칙."},
   {"id": "BRF-3D-20261210-02", "cat": "공공금융·벤처생태계", "title": "전국 최초 지방공공 벤처투자기관 '대전투자금융(주)' 제2대 대표이사(강태희) 임명 — 2,048억 D-도약펀드 운용 가속", "date": "2026-12-10", "url": "https://www.daejeon.go.kr/drh/board/boardNormalView.do?boardId=normal_0189&menuSeq=6825&searchCondition=&searchKeyword=&pageIndex=1&recordCountPerPage=10&ntatcSeq=1531676493", "summary": "대전시는 12월 8일 전국 지자체 최초 공공 벤처투자기관인 대전투자금융(주)(2024년 7월 출범, 2,048억 원 규모 '대전 D-도약펀드' 조성) 제2대 대표이사에 기업금융·여신심사·리스크관리 전문가인 강태희 전 하나금융지주 전무(충남신용보증재단 상임이사 역임)를 임명(임기 3년). 지역 전략산업 유망기업 발굴, 직접투자·자펀드 출자 및 민간 투자자본 유입을 통한 선순환 벤처투자 생태계 구축을 본격화.", "quote": "지방정부 출자 공공 벤처투자기관의 역할(민간 투자 마중물·후속투자 연계)과 공공금융기관 리스크 관리·지배구조 전문성 확보."},
   {"id": "BRF-3D-20261210-03", "cat": "전략산업·이차전지", "title": "'배터리 커넥트 2026' 성과 보고회 — 시비 38억 투입 31개사 지원, 올해 지원기업 매출 +43.7%·고용 +4.7% 성장", "date": "2026-12-10", "url": "https://www.daejeon.go.kr/drh/board/boardNormalView.do?ntatcSeq=1531681833&menuSeq=1632&boardId=normal_0189", "summary": "대전시는 12월 9일 '배터리 커넥트 2026'을 열고 이차전지산업 성과 및 2027년 계획을 발표함. 2024년부터 시비 약 38억 원을 투입해 선도·유망기업 31개사를 지원한 결과, 올해 지원기업 9개사는 전년 대비 매출 43.7%, 고용 4.7%가 증가했으며 유뱃 '혁신프리미어 1000' 선정, 리모빌리티 '2027 CES 혁신상' 수상 등 가시적 성과를 냄. AI 확산에 따라 전기차 중심에서 ESS·국방 분야로 다변화되는 흐름에 맞춰 내년 앵커기업 육성·석박사 인력양성·글로벌 진출을 지원할 계획.", "quote": "시비 마중물 지원의 정량적 성과(매출·고용 증가율) 검증과 산업 패러다임 전환(EV→AI·ESS·국방 배터리)에 맞춘 선제적 정책 대응."},
@@ -433,7 +454,7 @@ DAEJEON_BRIEFINGS.push(...[
   }
 ]);
 
-const ESSAY_TOPICS = [
+let ESSAY_TOPICS = [
   {
     id: 'es-01', cat: '교통·시민소통', title: '도시철도 2호선 트램 공사 본격화에 따른 도심 교통혼잡 최소화 및 시민소통 전략',
     targetLen: 1000,
@@ -508,7 +529,7 @@ const ESSAY_TOPICS = [
   }
 ];
 
-const COPYING_TEXTS = [
+let COPYING_TEXTS = [
   {"id": "TR-3D-20261210-01", "cat": "대전시정 (2026-12-10)", "title": "2027 본예산 130억 삭감과 행정사무감사 3대 원칙이 요구하는 재정·행정 규율", "text": "대전광역시의회 예산결산특별위원회가 8조 84억 8,900만 원 규모의 2027년도 대전시 본예산안을 심사해 일반회계 41건 50억 8,098만 원과 특별회계 2건 79억 2,300만 원 등 총 130억 원 규모를 삭감해 내부유보금으로 돌린 것은 확장 재정 기조 속에서도 재정 규율을 엄격히 세우겠다는 경고다. 특히 행정자치위원회 첫 행정사무감사에서 25개 기관을 대상으로 279건의 개선을 요구하며 제시한 안전, 기준에 맞는 예산 집행, 기록과 보고의 신뢰라는 세 가지 원칙은 본청 일반행정 공무원이 반드시 지켜야 할 기본 책무다. 예산 확정 전 계약 공고나 설계 미완료 시설비 편성 같은 관행을 근절하고, 성과 중심의 세출 구조조정을 상시화해야 한다."},
   {"id": "TR-3D-20261210-02", "cat": "대전시정 (2026-12-10)", "title": "대전투자금융 공공 벤처투자, 이차전지 실증 성과와 일·생활 균형 도시 전략", "text": "전국 지방자치단체 최초의 공공 벤처투자기관인 대전투자금융이 2,048억 원 규모의 대전 D-도약펀드를 기반으로 제2대 대표이사 체제를 출범시키며 지역 전략산업 투자에 속도를 내고 있다. 실제로 시가 2024년부터 38억 원을 투입한 이차전지 지원사업에서 올해 지원기업 9개사의 매출이 43.7% 늘고 고용이 4.7% 증가한 성과는 공공의 마중물 투자가 지역경제 성장으로 이어질 수 있음을 입증한다. 여기에 일·생활 균형지수 전국 2위와 여성친화기업 12개사 협약으로 대표되는 포용적 일터 문화가 결합될 때, 대전은 첨단기업과 인재가 함께 정착하는 지속가능한 혁신도시로 완성될 것이다."},
   {
@@ -1611,13 +1632,182 @@ document.getElementById('themeCycleBtn').onclick = () => {
   const ord = ['light','sepia','dark'];
   state.themeMode = ord[(ord.indexOf(state.themeMode)+1)%3]; saveState(); render();
 };
-document.getElementById('forceUpdateAppBtn').onclick = async () => {
-  showToast('⚡ 최신 버전 캐시 새로고침 중...');
+const DEFAULT_DRIVE_SYNC_URL = 'https://script.google.com/macros/s/AKfycbzEFGt24iAqwtnPAVH-yUDgGB2RWbdHn9cYtawSslqofGn1VO9yNa6z-0dAwPPNe8vm-g/exec';
+const DRIVE_SYNC_URL_KEY = 'battledeer_drive_sync_url_v1';
+const DRIVE_SYNC_META_KEY = 'battledeer_drive_sync_meta_v1';
+const DRIVE_CACHE_NAME = 'battledeer-drive-cache-v1';
+
+function getDriveSyncUrl() {
   try {
-    if ('caches' in window) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
-    if ('serviceWorker' in navigator) { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.update().catch(()=>{}))); }
+    const saved = localStorage.getItem(DRIVE_SYNC_URL_KEY);
+    if (saved === 'OFF') return '';
+    return (saved || DEFAULT_DRIVE_SYNC_URL).trim();
+  } catch(e) { return DEFAULT_DRIVE_SYNC_URL; }
+}
+function getDriveSyncMeta() {
+  try { return JSON.parse(localStorage.getItem(DRIVE_SYNC_META_KEY) || 'null'); } catch(e) { return null; }
+}
+function updateDriveBtnBadge() {
+  const btn = document.getElementById('openDriveSyncBtn');
+  if (!btn) return;
+  const active = !!getDriveSyncUrl();
+  btn.textContent = active ? '☁️ 연동ON' : '☁️ 연동';
+  btn.className = active
+    ? 'px-2 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 border border-cyan-400 text-xs font-bold text-white'
+    : 'px-2 py-1.5 rounded-lg bg-emerald-900 hover:bg-emerald-800 border border-emerald-700 text-xs font-bold text-cyan-200';
+}
+function renderDriveSyncModalStatus() {
+  const el = document.getElementById('driveSyncStatusText');
+  if (!el) return;
+  const url = getDriveSyncUrl();
+  const meta = getDriveSyncMeta();
+  if (!url) {
+    el.innerHTML = '현재 <b>기본 GitHub DB(./db/)</b>를 사용 중입니다.<br/>Apps Script 웹앱 URL을 저장하면 드라이브 자동 연동이 활성화됩니다.';
+  } else if (meta && meta.syncedAt) {
+    el.innerHTML = `✅ <b>드라이브 연동 활성</b><br/>최근 동기화: ${escapeHtml(meta.syncedAt)}<br/>적용 자료: ${meta.qCount || 0}제 · 논술 ${meta.eCount || 0}선 · 브리핑 ${meta.bCount || 0}건 · 필사 ${meta.cCount || 0}편`;
+  } else {
+    el.innerHTML = '✅ <b>URL 등록됨</b> — 아직 동기화 이력이 없습니다. [저장 &amp; 즉시 동기화]를 눌러 주세요.';
+  }
+}
+function applyContentPayload(cObj) {
+  if (!cObj || typeof cObj !== 'object') return false;
+  let changed = false;
+  if (Array.isArray(cObj.briefings) && cObj.briefings.length) { DAEJEON_BRIEFINGS = cObj.briefings; changed = true; }
+  if (Array.isArray(cObj.essays) && cObj.essays.length) { ESSAY_TOPICS = cObj.essays; changed = true; }
+  if (Array.isArray(cObj.copyings) && cObj.copyings.length) { COPYING_TEXTS = cObj.copyings; changed = true; }
+  return changed;
+}
+async function saveDriveOfflineCache(qArr, cObj) {
+  try {
+    if (!('caches' in window)) return;
+    const cache = await caches.open(DRIVE_CACHE_NAME);
+    if (Array.isArray(qArr) && qArr.length) {
+      await cache.put('/__drive_cache__/questions_bd.json', new Response(JSON.stringify(qArr), { headers: { 'Content-Type': 'application/json' } }));
+    }
+    if (cObj && typeof cObj === 'object') {
+      await cache.put('/__drive_cache__/content_bd.json', new Response(JSON.stringify(cObj), { headers: { 'Content-Type': 'application/json' } }));
+    }
   } catch(e) {}
-  setTimeout(() => location.reload(true), 250);
+}
+async function loadDriveOfflineCache() {
+  let qLoaded = false, cLoaded = false;
+  try {
+    if (!('caches' in window)) return { qLoaded, cLoaded };
+    const cache = await caches.open(DRIVE_CACHE_NAME);
+    const qRes = await cache.match('/__drive_cache__/questions_bd.json');
+    if (qRes) {
+      const qVal = await qRes.json();
+      if (Array.isArray(qVal) && qVal.length) { QUESTIONS = qVal; qLoaded = true; }
+    }
+    const cRes = await cache.match('/__drive_cache__/content_bd.json');
+    if (cRes) {
+      const cVal = await cRes.json();
+      cLoaded = applyContentPayload(cVal);
+    }
+  } catch(e) {}
+  return { qLoaded, cLoaded };
+}
+async function fetchFromDriveSync(url) {
+  const sep = url.includes('?') ? '&' : '?';
+  const res = await fetch(url + sep + 't=' + Date.now(), { cache: 'no-store', redirect: 'follow' });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const data = await res.json();
+  if (!data || data.ok === false) throw new Error((data && data.error) || 'Invalid Drive response');
+  let qUpdated = false, cUpdated = false;
+  if (Array.isArray(data.questions) && data.questions.length) {
+    QUESTIONS = data.questions;
+    qUpdated = true;
+  }
+  if (data.content && typeof data.content === 'object') {
+    cUpdated = applyContentPayload(data.content);
+  }
+  if (qUpdated || cUpdated) {
+    await saveDriveOfflineCache(qUpdated ? QUESTIONS : null, cUpdated ? data.content : null);
+    const nowStr = new Date().toLocaleString('ko-KR', { hour12: false });
+    try {
+      localStorage.setItem(DRIVE_SYNC_META_KEY, JSON.stringify({
+        syncedAt: nowStr,
+        qCount: QUESTIONS.length,
+        eCount: ESSAY_TOPICS.length,
+        bCount: DAEJEON_BRIEFINGS.length,
+        cCount: COPYING_TEXTS.length
+      }));
+    } catch(e) {}
+  }
+  return { qUpdated, cUpdated };
+}
+
+document.getElementById('openDriveSyncBtn').onclick = () => {
+  document.getElementById('driveSyncUrlInput').value = getDriveSyncUrl();
+  renderDriveSyncModalStatus();
+  document.getElementById('driveSyncModal').classList.remove('hidden');
+};
+document.getElementById('closeDriveSyncBtn').onclick = () => {
+  document.getElementById('driveSyncModal').classList.add('hidden');
+};
+document.getElementById('clearDriveSyncBtn').onclick = async () => {
+  try {
+    localStorage.setItem(DRIVE_SYNC_URL_KEY, 'OFF');
+    localStorage.removeItem(DRIVE_SYNC_META_KEY);
+    if ('caches' in window) await caches.delete(DRIVE_CACHE_NAME);
+  } catch(e) {}
+  document.getElementById('driveSyncUrlInput').value = '';
+  updateDriveBtnBadge();
+  renderDriveSyncModalStatus();
+  showToast('☁️ 드라이브 연동을 해제했습니다. 기본 DB로 복귀합니다.');
+};
+document.getElementById('saveDriveSyncBtn').onclick = async () => {
+  const val = (document.getElementById('driveSyncUrlInput').value || '').trim();
+  if (!val || !/^https:\/\/script\.google\.com\//.test(val)) {
+    showToast('⚠️ https://script.google.com/... 형식의 웹앱 URL을 입력해 주세요.');
+    return;
+  }
+  try { localStorage.setItem(DRIVE_SYNC_URL_KEY, val); } catch(e) {}
+  updateDriveBtnBadge();
+  showToast('☁️ 구글 드라이브에서 최신 자료를 가져오는 중...');
+  try {
+    await fetchFromDriveSync(val);
+    render();
+    renderDriveSyncModalStatus();
+    showToast(`☁️ 드라이브 동기화 완료 · ${QUESTIONS.length}제 + 논술 ${ESSAY_TOPICS.length}선 + 브리핑 ${DAEJEON_BRIEFINGS.length}건 + 필사 ${COPYING_TEXTS.length}편`);
+  } catch(err) {
+    renderDriveSyncModalStatus();
+    showToast('⚠️ 드라이브 동기화 실패: ' + (err && err.message ? err.message : '네트워크/권한 확인'));
+  }
+};
+
+document.getElementById('forceUpdateAppBtn').onclick = async () => {
+  const driveUrl = getDriveSyncUrl();
+  if (driveUrl) {
+    showToast('☁️ 드라이브 최신 자료 동기화 중...');
+    try {
+      if ('caches' in window) {
+        const ks = await caches.keys();
+        await Promise.all(ks.filter(k => k !== DRIVE_CACHE_NAME).map(k => caches.delete(k)));
+      }
+      if ('serviceWorker' in navigator) {
+        const rs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(rs.map(r => r.update().catch(()=>{})));
+      }
+      await fetchFromDriveSync(driveUrl);
+      render();
+      showToast(`⚡ 드라이브 최신화 완료 · ${QUESTIONS.length}제 + 논술 ${ESSAY_TOPICS.length}선 + 브리핑 ${DAEJEON_BRIEFINGS.length}건 + 필사 ${COPYING_TEXTS.length}편`);
+      return;
+    } catch(e) {
+      showToast('⚠️ 드라이브 연결 실패 — 앱 캐시 새로고침으로 전환합니다.');
+    }
+  } else {
+    showToast('⚡ 최신 자료 및 캐시 새로고침 중...');
+    try {
+      if ('caches' in window) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
+      if ('serviceWorker' in navigator) { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.update().catch(()=>{}))); }
+    } catch(e) {}
+  }
+  setTimeout(() => {
+    const u = new URL(location.href);
+    u.searchParams.set('v', String(Date.now()));
+    location.replace(u.toString());
+  }, 250);
 };
 
 // AppMain Delegation
@@ -1884,9 +2074,53 @@ document.addEventListener('keydown', e => {
 });
 
 if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(()=>{})); }
-fetch('./db/questions_bd.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(d => {
-  if (Array.isArray(d) && d.length) { QUESTIONS = d; render(); showToast(`🦌 전투사슴 v2.1.4 · ${d.length}제 + 논술 ${ESSAY_TOPICS.length}선 + 브리핑 ${DAEJEON_BRIEFINGS.length}건 + 필사 ${COPYING_TEXTS.length}편 로드 완료!`); }
-}).catch(() => { showToast('⚠️ db/questions_bd.json 로드 실패 — 네트워크 또는 파일 경로를 확인하세요.'); });
+updateDriveBtnBadge();
+(async function bootBattleDeerData() {
+  const bust = Date.now();
+  const driveUrl = getDriveSyncUrl();
+  let qLoaded = false;
+
+  if (driveUrl) {
+    const cached = await loadDriveOfflineCache();
+    if (cached.qLoaded) {
+      qLoaded = true;
+      render();
+    }
+  }
+
+  if (!qLoaded) {
+    const [qRes, cRes] = await Promise.allSettled([
+      fetch('./db/questions_bd.json?t=' + bust, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
+      fetch('./db/content_bd.json?t=' + bust, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    ]);
+    if (qRes.status === 'fulfilled' && Array.isArray(qRes.value) && qRes.value.length) {
+      QUESTIONS = qRes.value;
+      qLoaded = true;
+    }
+    if (cRes.status === 'fulfilled' && cRes.value) {
+      applyContentPayload(cRes.value);
+    }
+    render();
+  }
+
+  if (driveUrl) {
+    try {
+      const synced = await fetchFromDriveSync(driveUrl);
+      if (synced.qUpdated || synced.cUpdated) {
+        qLoaded = true;
+        render();
+        showToast(`☁️ 드라이브 자동 동기화 · ${QUESTIONS.length}제 + 논술 ${ESSAY_TOPICS.length}선 + 브리핑 ${DAEJEON_BRIEFINGS.length}건 + 필사 ${COPYING_TEXTS.length}편`);
+        return;
+      }
+    } catch(e) {}
+  }
+
+  if (qLoaded) {
+    showToast(`🦌 전투사슴 v2.1.7 · ${QUESTIONS.length}제 + 논술 ${ESSAY_TOPICS.length}선 + 브리핑 ${DAEJEON_BRIEFINGS.length}건 + 필사 ${COPYING_TEXTS.length}편 로드 완료!`);
+  } else {
+    showToast('⚠️ db/questions_bd.json 로드 실패 — 네트워크 또는 파일 경로를 확인하세요.');
+  }
+})();
 
 loadState();
 render();
