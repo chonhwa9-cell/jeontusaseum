@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="전투사슴" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-  <title>🦌 전투사슴 — 대전시 본청 전입시험 통합 PWA v2.0</title>
+  <title>🦌 전투사슴 — 대전시 본청 전입시험 통합 PWA v2.1</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap');
@@ -45,16 +45,12 @@
     body.theme-dark .bd-table-wrap table { background: #1e293b; color: #f1f5f9; }
     body.theme-dark .bd-table-wrap th { background: #0f172a; color: #f8fafc; border-color: #475569; }
     body.theme-dark .bd-table-wrap td { border-color: #475569; }
-    .q-ink-wrap.ink-active, .q-ink-wrap.ink-active * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-    .q-ink-wrap.ink-active .q-ink-canvas { touch-action: none !important; }
+    .q-ink-wrap.ink-active { -webkit-user-select: none; user-select: none; }
+    .q-ink-wrap.ink-active.pen-only .q-ink-canvas { touch-action: pan-y; }
 
-    /* 손글씨 필사 줄노트 캔버스 및 오터치·선택 방지 */
-    .no-select-ui, .no-select-ui * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-    .no-select-ui textarea, .no-select-ui input { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
-    .copy-pad-section, .copy-pad-section * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-    .copy-pad-wrap { position: relative; background-image: repeating-linear-gradient(to bottom, transparent 0px, transparent 35px, #cbd5e1 35px, #cbd5e1 36px); background-color: #fffef9; touch-action: none !important; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-    .copy-pad-canvas { width: 100%; height: 360px; display: block; touch-action: none !important; cursor: crosshair; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-    body.pad-scroll-lock { overflow: hidden !important; touch-action: none !important; overscroll-behavior: none; }
+    /* 손글씨 필사 줄노트 캔버스 */
+    .copy-pad-wrap { position: relative; background-image: repeating-linear-gradient(to bottom, transparent 0px, transparent 35px, #cbd5e1 35px, #cbd5e1 36px); background-color: #fffef9; }
+    .copy-pad-canvas { width: 100%; height: 360px; display: block; touch-action: none; cursor: crosshair; }
 
     /* A4 3모드 인쇄 전용 */
     #bdPrintSheet { display: none; }
@@ -120,7 +116,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-base sm:text-lg font-extrabold tracking-tight">전투사슴</h1>
-            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-400/30">v2.0 대전시 전입</span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-400/30">v2.1 대전시 전입</span>
           </div>
           <p class="text-[11px] text-emerald-200/80 hidden sm:block">NCS 적성 · 대전시 정책논술 · 2027 대전시정 전문가 · 타이핑/손글씨 필사</p>
         </div>
@@ -229,12 +225,16 @@
   </div>
 
   <footer class="bg-white border-t border-slate-200 py-3 px-4 text-center text-xs text-slate-500">
-    🦌 전투사슴 v2.0 · 대전광역시 본청 전입시험 전용 (자동 PIN락 · 패드 필기 · 3모드 인쇄 · 누적오답 영구보존)
+    🦌 전투사슴 v2.1 · 대전광역시 본청 전입시험 전용 (자동 PIN락 · 패드 필기 · 3모드 인쇄 · 누적오답 영구보존)
   </footer>
 
 <script>
 // ===================== 1. DATA: 대전시정 브리핑 · 논술 6선 · 필사 8편 =====================
 const DAEJEON_BRIEFINGS = [
+  {"id": "BRF-3D-20261210-01", "cat": "예산확정·의회심사", "title": "대전시의회 예결특위, 2027 본예산안(8조 84.9억) 의결 — 총 130억 원(일반 50.8억·특별 79.2억) 삭감·내부유보금 전환", "date": "2026-12-10", "url": "https://www.news1.kr/local/daejeon-chungnam/6380518", "summary": "대전시의회 예결특위(12월 8일 의결, 12월 15일 본회의 최종 확정 예정)가 2027년도 대전시 본예산안(8조 84억 8,900만 원, 전년 대비 +13.5%) 중 일반회계 41건 50억 8,098만 원과 특별회계 2건 79억 2,300만 원 등 약 130억 원을 삭감해 내부유보금으로 계상하고, 기금운용계획안(7,239억 6,500만 원) 지출 1건 5억 원을 삭감해 예치금으로 전환함. 심사 과정에서 예산 확정 전 계약 공고 등 사전 행정절차 위반 방지, 주민참여예산 저조한 집행률 개선, 지방채 부담 완화, 시내버스 준공영제 표준운송원가 검증, 온통대전 QR키트 단계적 확대, 설계 미완료 시설비 편성 지양 등이 집중 지적됨.", "quote": "지방의회 예산 삭감·내부유보금 전환의 재정법적 구조(지방자치법상 의회의 감액권과 증액 시 단체장 동의) 및 사전 행정절차(설계·예산 확정 후 발주) 준수 원칙."},
+  {"id": "BRF-3D-20261210-02", "cat": "공공금융·벤처생태계", "title": "전국 최초 지방공공 벤처투자기관 '대전투자금융(주)' 제2대 대표이사(강태희) 임명 — 2,048억 D-도약펀드 운용 가속", "date": "2026-12-10", "url": "https://www.daejeon.go.kr/drh/board/boardNormalView.do?boardId=normal_0189&menuSeq=6825&searchCondition=&searchKeyword=&pageIndex=1&recordCountPerPage=10&ntatcSeq=1531676493", "summary": "대전시는 12월 8일 전국 지자체 최초 공공 벤처투자기관인 대전투자금융(주)(2024년 7월 출범, 2,048억 원 규모 '대전 D-도약펀드' 조성) 제2대 대표이사에 기업금융·여신심사·리스크관리 전문가인 강태희 전 하나금융지주 전무(충남신용보증재단 상임이사 역임)를 임명(임기 3년). 지역 전략산업 유망기업 발굴, 직접투자·자펀드 출자 및 민간 투자자본 유입을 통한 선순환 벤처투자 생태계 구축을 본격화.", "quote": "지방정부 출자 공공 벤처투자기관의 역할(민간 투자 마중물·후속투자 연계)과 공공금융기관 리스크 관리·지배구조 전문성 확보."},
+  {"id": "BRF-3D-20261210-03", "cat": "전략산업·이차전지", "title": "'배터리 커넥트 2026' 성과 보고회 — 시비 38억 투입 31개사 지원, 올해 지원기업 매출 +43.7%·고용 +4.7% 성장", "date": "2026-12-10", "url": "https://www.daejeon.go.kr/drh/board/boardNormalView.do?ntatcSeq=1531681833&menuSeq=1632&boardId=normal_0189", "summary": "대전시는 12월 9일 '배터리 커넥트 2026'을 열고 이차전지산업 성과 및 2027년 계획을 발표함. 2024년부터 시비 약 38억 원을 투입해 선도·유망기업 31개사를 지원한 결과, 올해 지원기업 9개사는 전년 대비 매출 43.7%, 고용 4.7%가 증가했으며 유뱃 '혁신프리미어 1000' 선정, 리모빌리티 '2027 CES 혁신상' 수상 등 가시적 성과를 냄. AI 확산에 따라 전기차 중심에서 ESS·국방 분야로 다변화되는 흐름에 맞춰 내년 앵커기업 육성·석박사 인력양성·글로벌 진출을 지원할 계획.", "quote": "시비 마중물 지원의 정량적 성과(매출·고용 증가율) 검증과 산업 패러다임 전환(EV→AI·ESS·국방 배터리)에 맞춘 선제적 정책 대응."},
+  {"id": "BRF-3D-20261210-04", "cat": "의회감사·성평등일터", "title": "시의회 행자위 첫 행감 279건 개선요구(안전·예산·기록신뢰) & 대전시 '여성친화기업 12개사' 협약(일·생활 균형 전국 2위)", "date": "2026-12-10", "url": "https://council.daejeon.go.kr/svc/cns/BodoView.do?bbsSn=64076&pageNo=1", "summary": "대전시의회 행정자치위원회(12월 8일 발표)가 제10대 의회 첫 행정사무감사에서 본청·소방본부·출연기관 등 25개 기관에 조치 요구 168건·건의·당부 111건 등 총 279건의 개선을 요구하며 ① 안전, ② 기준대로 예산 집행, ③ 행정 기록·보고 신뢰의 3대 원칙을 제시함. 한편 대전시는 12월 9일 여성친화기업 12개사(제조 5·SW 2·의료복지 3·서비스 2)와 협약을 체결하며 지역성평등지수 최고 등급 유지·일·생활 균형지수 전국 2위 성과와 '대전형 경력보유여성 지원' 연계 계획을 밝힘.", "quote": "행정사무감사 지적사항의 3대 핵심 기준(안전·예산규율·기록신뢰) 내재화와 성평등·일·생활 균형 정책을 통한 지역 인재 정주 여건 개선."},
   {
     id: 'dj-b1', cat: '예산·재정', title: '2027년 대전시 본예산안 8조 85억 원 편성 (+13.5%)',
     date: '2026.11 제출', url: 'https://www.daejeonpress.co.kr/news/71435',
@@ -508,6 +508,8 @@ const ESSAY_TOPICS = [
 ];
 
 const COPYING_TEXTS = [
+  {"id": "TR-3D-20261210-01", "cat": "대전시정 (2026-12-10)", "title": "2027 본예산 130억 삭감과 행정사무감사 3대 원칙이 요구하는 재정·행정 규율", "text": "대전광역시의회 예산결산특별위원회가 8조 84억 8,900만 원 규모의 2027년도 대전시 본예산안을 심사해 일반회계 41건 50억 8,098만 원과 특별회계 2건 79억 2,300만 원 등 총 130억 원 규모를 삭감해 내부유보금으로 돌린 것은 확장 재정 기조 속에서도 재정 규율을 엄격히 세우겠다는 경고다. 특히 행정자치위원회 첫 행정사무감사에서 25개 기관을 대상으로 279건의 개선을 요구하며 제시한 안전, 기준에 맞는 예산 집행, 기록과 보고의 신뢰라는 세 가지 원칙은 본청 일반행정 공무원이 반드시 지켜야 할 기본 책무다. 예산 확정 전 계약 공고나 설계 미완료 시설비 편성 같은 관행을 근절하고, 성과 중심의 세출 구조조정을 상시화해야 한다."},
+  {"id": "TR-3D-20261210-02", "cat": "대전시정 (2026-12-10)", "title": "대전투자금융 공공 벤처투자, 이차전지 실증 성과와 일·생활 균형 도시 전략", "text": "전국 지방자치단체 최초의 공공 벤처투자기관인 대전투자금융이 2,048억 원 규모의 대전 D-도약펀드를 기반으로 제2대 대표이사 체제를 출범시키며 지역 전략산업 투자에 속도를 내고 있다. 실제로 시가 2024년부터 38억 원을 투입한 이차전지 지원사업에서 올해 지원기업 9개사의 매출이 43.7% 늘고 고용이 4.7% 증가한 성과는 공공의 마중물 투자가 지역경제 성장으로 이어질 수 있음을 입증한다. 여기에 일·생활 균형지수 전국 2위와 여성친화기업 12개사 협약으로 대표되는 포용적 일터 문화가 결합될 때, 대전은 첨단기업과 인재가 함께 정착하는 지속가능한 혁신도시로 완성될 것이다."},
   {
     id: 'cp-01', cat: '논술 서론 문체', title: '[서론 패턴] 정책 배경·문제제기·방향 제시 모범 문단',
     text: '수도권 집중과 저출생·고령화가 심화되는 전환기 속에서 지방정부의 정책 역량은 도시의 생존과 직결된다. 대전시는 2027년 8조 원 예산 시대를 맞아 민생경제 회복과 미래전략산업 육성이라는 두 축을 동시에 추진하고 있다. 그러나 한정된 재원과 복합적인 이해관계 속에서 정책의 실효성을 높이기 위해서는 현장 중심의 정교한 실행 전략이 필수적이다.'
@@ -873,8 +875,8 @@ function renderNcsTab() {
       </section>`;
   }
 
-  const list = QUESTIONS.filter(q => q.area === 'ncs' && (state.ncsSub === 'all' || q.sub === state.ncsSub) && (state.ncsLv === 'all' || Number(q.lv) === Number(state.ncsLv)));
-  return `${subBar}${renderQuestionListSection(list, 'ncs_' + state.ncsSub)}`;
+  const list = QUESTIONS.filter(q => q.area === 'ncs' && (state.ncsSub === 'all' || q.sub === state.ncsSub) && (state.ncsLv === 'all' || Number(q.lv || 2) === Number(state.ncsLv)));
+  return `${subBar}${renderQuestionListSection(list, 'ncs_' + state.ncsSub + '_' + state.ncsLv)}`;
 }
 
 function renderEssayTab() {
@@ -894,7 +896,7 @@ function renderEssayTab() {
   const ss = String(state.essayTimerSec % 60).padStart(2, '0');
 
   return `
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 no-select-ui">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
       <!-- 좌측 논제 목록 -->
       <aside class="lg:col-span-4 space-y-2">
         <div class="bg-emerald-950 text-white rounded-2xl p-4">
@@ -1051,35 +1053,33 @@ function renderCopyingTab() {
             </div>
           </div>
 
-          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 q-text leading-loose select-text">
+          <div id="copyDiffBox" class="p-4 rounded-xl bg-slate-50 border border-slate-200 q-text leading-loose select-text">
             ${state.copyMode === 'typing' ? diffHtml : escHtml(target)}
           </div>
 
           ${state.copyMode === 'typing' ? `
             <div class="space-y-2">
               <div class="flex items-center justify-between text-xs font-bold">
-                <span>진행률: <strong class="text-emerald-700">${progress}%</strong> · 정확도: <strong class="${acc>=95?'text-emerald-700':'text-amber-700'}">${acc}%</strong></span>
+                <span id="copyStatsSpan">진행률: <strong class="text-emerald-700">${progress}%</strong> · 정확도: <strong class="${acc>=95?'text-emerald-700':'text-amber-700'}">${acc}%</strong></span>
                 <button type="button" id="clearCopyInputBtn" class="text-rose-600 hover:underline">입력 비우기</button>
               </div>
               <textarea id="copyTextarea" rows="5" placeholder="위 원문을 보며 한 글자씩 정확하게 따라 써 보세요..." class="w-full p-4 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 q-text">${escHtml(typed)}</textarea>
             </div>
           ` : `
-            <div class="copy-pad-section space-y-2">
+            <div class="space-y-2">
               <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <span class="font-extrabold text-emerald-900">✏️ 필사 노트:</span>
+                <div class="flex items-center gap-1.5">
+                  <span class="font-extrabold text-emerald-900">✏️ 애플펜슬/터치 필사 노트:</span>
                   <button type="button" data-cpcolor="#0f172a" class="cp-color-btn px-2 py-1 rounded bg-slate-900 text-white font-bold">검정</button>
                   <button type="button" data-cpcolor="#2563eb" class="cp-color-btn px-2 py-1 rounded bg-blue-600 text-white font-bold">파랑</button>
                   <button type="button" data-cpcolor="#e11d48" class="cp-color-btn px-2 py-1 rounded bg-rose-600 text-white font-bold">빨강</button>
-                  <button type="button" id="copyPadPenOnlyBtn" class="px-2 py-1 rounded-lg font-bold bg-emerald-800 text-white">🖐️ 펜전용 ON</button>
-                  <button type="button" id="copyPadLockBtn" class="px-2 py-1 rounded-lg font-bold bg-white text-slate-700 border border-slate-300">🔓 화면고정</button>
                 </div>
                 <div class="flex gap-1.5">
                   <button type="button" id="copyPadUndoBtn" class="px-2.5 py-1 rounded-lg bg-slate-100 border font-bold">↩ 되돌리기</button>
-                  <button type="button" id="copyPadClearBtn" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-bold">🗑️ 전체지우기</button>
+                  <button type="button" id="copyPadClearBtn" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-bold">🗑️ 지우기</button>
                 </div>
               </div>
-              <div id="copyPadWrap" class="copy-pad-wrap pen-only rounded-2xl border-2 border-emerald-300 overflow-hidden">
+              <div class="copy-pad-wrap rounded-2xl border-2 border-emerald-300 overflow-hidden">
                 <canvas id="copyPadCanvas" class="copy-pad-canvas"></canvas>
               </div>
             </div>
@@ -1138,27 +1138,10 @@ const INK_PRESETS = {
 let activePen = 'red';
 let penOnlyMode = true;
 let copyPenColor = '#0f172a';
-window._bdLastPenDrawTs = 0;
-window._bdLastInputType = '';
-if (!window._bdPalmGuardBound) {
-  window._bdPalmGuardBound = true;
-  document.addEventListener('pointerdown', ev => {
-    window._bdLastInputType = ev.pointerType || '';
-  }, true);
-  document.addEventListener('click', ev => {
-    if (window._bdLastInputType === 'touch' && Date.now() - (window._bdLastPenDrawTs || 0) < 450) {
-      const targetBtn = ev.target && ev.target.closest ? ev.target.closest('.copy-select-btn, .main-tab') : null;
-      if (targetBtn) {
-        ev.preventDefault();
-        ev.stopPropagation();
-      }
-    }
-  }, true);
-}
 function loadInk(key) { try { return JSON.parse(localStorage.getItem(key) || '{}'); } catch(e) { return {}; } }
 function saveInk(key, m) { try { localStorage.setItem(key, JSON.stringify(m)); } catch(e) {} }
 
-function syncCanvasSize(canvas) {
+function drawStrokes(canvas, strokes) {
   const rect = canvas.getBoundingClientRect();
   const w = Math.max(1, Math.round(rect.width)), h = Math.max(1, Math.round(rect.height));
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -1167,74 +1150,16 @@ function syncCanvasSize(canvas) {
   }
   const ctx = canvas.getContext('2d');
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  return { ctx, w, h, rect };
-}
-
-function drawStrokes(canvas, strokes) {
-  const { ctx, w, h } = syncCanvasSize(canvas);
   ctx.clearRect(0, 0, w, h);
   (strokes || []).forEach(st => {
     if (!st.pts || !st.pts.length) return;
-    ctx.save();
-    ctx.strokeStyle = st.color || '#0f172a';
-    ctx.fillStyle = st.color || '#0f172a';
-    ctx.lineWidth = st.width || 2.0;
-    ctx.globalAlpha = st.alpha != null ? st.alpha : 0.95;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    const pts = st.pts;
-    if (pts.length === 1) {
-      ctx.beginPath();
-      ctx.arc(pts[0][0]*w, pts[0][1]*h, Math.max(0.8, (st.width||2.0)/2), 0, Math.PI*2);
-      ctx.fill();
-    } else if (pts.length === 2) {
-      ctx.beginPath();
-      ctx.moveTo(pts[0][0]*w, pts[0][1]*h);
-      ctx.lineTo(pts[1][0]*w, pts[1][1]*h);
-      ctx.stroke();
-    } else {
-      ctx.beginPath();
-      ctx.moveTo(pts[0][0]*w, pts[0][1]*h);
-      for (let i = 1; i < pts.length - 1; i++) {
-        const mx = (pts[i][0] + pts[i+1][0]) * 0.5 * w;
-        const my = (pts[i][1] + pts[i+1][1]) * 0.5 * h;
-        ctx.quadraticCurveTo(pts[i][0]*w, pts[i][1]*h, mx, my);
-      }
-      const last = pts[pts.length - 1];
-      ctx.lineTo(last[0]*w, last[1]*h);
-      ctx.stroke();
-    }
-    ctx.restore();
+    ctx.save(); ctx.strokeStyle = st.color || '#0f172a'; ctx.lineWidth = st.width || 2.2;
+    ctx.globalAlpha = st.alpha != null ? st.alpha : 0.95; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    st.pts.forEach((pt, i) => i===0 ? ctx.moveTo(pt[0]*w, pt[1]*h) : ctx.lineTo(pt[0]*w, pt[1]*h));
+    if (st.pts.length === 1) ctx.lineTo(st.pts[0][0]*w+0.5, st.pts[0][1]*h+0.5);
+    ctx.stroke(); ctx.restore();
   });
-}
-
-function drawIncrementalDot(canvas, st, pNorm) {
-  const { ctx, w, h } = syncCanvasSize(canvas);
-  ctx.save();
-  ctx.fillStyle = st.color || '#0f172a';
-  ctx.globalAlpha = st.alpha != null ? st.alpha : 0.95;
-  ctx.beginPath();
-  ctx.arc(pNorm[0]*w, pNorm[1]*h, Math.max(0.8, (st.width||2.0)/2), 0, Math.PI*2);
-  ctx.fill();
-  ctx.restore();
-}
-
-function drawIncrementalSeg(canvas, st, p1, p2, rect) {
-  const w = Math.max(1, Math.round(rect.width)), h = Math.max(1, Math.round(rect.height));
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const ctx = canvas.getContext('2d');
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.save();
-  ctx.strokeStyle = st.color || '#0f172a';
-  ctx.lineWidth = st.width || 2.0;
-  ctx.globalAlpha = st.alpha != null ? st.alpha : 0.95;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.beginPath();
-  ctx.moveTo(p1[0]*w, p1[1]*h);
-  ctx.lineTo(p2[0]*w, p2[1]*h);
-  ctx.stroke();
-  ctx.restore();
 }
 
 function eraseNearPoint(strokes, ptNorm, canvas) {
@@ -1288,27 +1213,31 @@ function bindInkCanvases() {
     bar.querySelector(`[data-ink-clear="${qid}"]`).onclick = () => {
       strokes = []; const m = loadInk(INK_KEY); delete m[qid]; saveInk(INK_KEY, m); drawStrokes(canvas, strokes);
     };
-    bar.querySelectorAll('.ink-pen-btn').forEach(pb => pb.onclick = () => { activePen = pb.getAttribute('data-ink-pen'); });
+    function syncPenBtns() {
+      const activeStyles = {
+        red: 'bg-rose-600 text-white', blue: 'bg-blue-600 text-white',
+        black: 'bg-slate-900 text-white', hl: 'bg-amber-400 text-slate-950', eraser: 'bg-slate-700 text-white'
+      };
+      const idleStyles = {
+        red: 'bg-white text-rose-700 border border-rose-200', blue: 'bg-white text-blue-700 border border-blue-200',
+        black: 'bg-white text-slate-800 border border-slate-300', hl: 'bg-white text-amber-700 border border-amber-300', eraser: 'bg-white text-slate-700 border border-slate-300'
+      };
+      bar.querySelectorAll('.ink-pen-btn').forEach(pb => {
+        const k = pb.getAttribute('data-ink-pen');
+        pb.className = `ink-pen-btn px-2 py-1 rounded-lg font-bold ${k === activePen ? activeStyles[k] : idleStyles[k]}`;
+      });
+    }
+    syncPenBtns();
+    bar.querySelectorAll('.ink-pen-btn').forEach(pb => pb.onclick = () => { activePen = pb.getAttribute('data-ink-pen'); syncPenBtns(); });
 
-    let drawing = false, cur = null, activePointerId = null, cachedRect = null;
-    const ptWithRect = (ev, r) => [Math.max(0,Math.min(1,(ev.clientX-r.left)/Math.max(1,r.width))), Math.max(0,Math.min(1,(ev.clientY-r.top)/Math.max(1,r.height)))];
-    const end = ev => {
-      if (!drawing) return;
-      if (ev && activePointerId !== null && ev.pointerId !== activePointerId) return;
-      drawing = false; cur = null; cachedRect = null;
-      const pid = activePointerId; activePointerId = null;
-      if (pid !== null) { try{canvas.releasePointerCapture(pid);}catch(e){} }
-      drawStrokes(canvas, strokes);
-      const m=loadInk(INK_KEY); if (strokes.length) m[qid]=strokes; else delete m[qid]; saveInk(INK_KEY, m);
-    };
+    let drawing = false, cur = null;
+    const pt = ev => { const r = canvas.getBoundingClientRect(); return [Math.max(0,Math.min(1,(ev.clientX-r.left)/Math.max(1,r.width))), Math.max(0,Math.min(1,(ev.clientY-r.top)/Math.max(1,r.height)))]; };
     const startDraw = ev => {
       if (penOnlyMode && ev.pointerType === 'touch') return;
-      if (drawing && activePointerId !== null && ev.pointerId !== activePointerId) return;
       ev.preventDefault();
       try{canvas.setPointerCapture(ev.pointerId);}catch(e){}
-      drawing = true; activePointerId = ev.pointerId;
-      cachedRect = syncCanvasSize(canvas).rect;
-      const pNorm = ptWithRect(ev, cachedRect);
+      drawing = true;
+      const pNorm = pt(ev);
       if (activePen === 'eraser') {
         const res = eraseNearPoint(strokes, pNorm, canvas);
         if (res.changed) { strokes = res.next; drawStrokes(canvas, strokes); }
@@ -1317,7 +1246,7 @@ function bindInkCanvases() {
         const p = INK_PRESETS[activePen] || INK_PRESETS.red;
         cur = {color:p.color,width:p.width,alpha:p.alpha,pts:[pNorm]};
         strokes.push(cur);
-        drawIncrementalDot(canvas, cur, pNorm);
+        drawStrokes(canvas, strokes);
       }
     };
     wrap.addEventListener('pointerdown', ev => {
@@ -1328,126 +1257,37 @@ function bindInkCanvases() {
     }, { passive: false });
     canvas.onpointerdown = ev => { if (!wrap.classList.contains('ink-active')) return; startDraw(ev); };
     canvas.onpointermove = ev => {
-      if (!drawing || ev.pointerId !== activePointerId) return;
+      if (!drawing) return;
       if (penOnlyMode && ev.pointerType === 'touch') return;
       ev.preventDefault();
-      const r = cachedRect || (cachedRect = canvas.getBoundingClientRect());
-      const evs = ev.getCoalescedEvents ? ev.getCoalescedEvents() : [ev];
-      const list = evs.length ? evs : [ev];
-      for (let i = 0; i < list.length; i++) {
-        const pNorm = ptWithRect(list[i], r);
-        if (activePen === 'eraser') {
-          const res = eraseNearPoint(strokes, pNorm, canvas);
-          if (res.changed) { strokes = res.next; drawStrokes(canvas, strokes); }
-        } else if (cur) {
-          const prev = cur.pts[cur.pts.length - 1];
-          if (Math.hypot((pNorm[0]-prev[0])*r.width, (pNorm[1]-prev[1])*r.height) < 2.2) continue;
-          cur.pts.push(pNorm);
-          drawIncrementalSeg(canvas, cur, prev, pNorm, r);
-        }
+      const pNorm = pt(ev);
+      if (activePen === 'eraser') {
+        const res = eraseNearPoint(strokes, pNorm, canvas);
+        if (res.changed) { strokes = res.next; drawStrokes(canvas, strokes); }
+      } else if (cur) {
+        cur.pts.push(pNorm);
+        drawStrokes(canvas, strokes);
       }
     };
-    canvas.onpointerup = end; canvas.onpointercancel = end; canvas.onlostpointercapture = end;
+    const end = ev => { if (!drawing) return; drawing=false; cur=null; try{canvas.releasePointerCapture(ev.pointerId);}catch(e){} const m=loadInk(INK_KEY); if (strokes.length) m[qid]=strokes; else delete m[qid]; saveInk(INK_KEY, m); };
+    canvas.onpointerup = end; canvas.onpointercancel = end;
   });
 
-  // Hand copying pad (애플펜슬 팜리젝션 + 호버 차단 + 텍스트 선택 방지)
+  // Hand copying pad
   const pad = document.getElementById('copyPadCanvas');
   if (pad) {
-    const padWrap = document.getElementById('copyPadWrap');
-    const padPenBtn = document.getElementById('copyPadPenOnlyBtn');
     const cid = state.copyId;
     const cmap = loadInk(COPY_INK_KEY);
     let strokes = Array.isArray(cmap[cid]) ? cmap[cid] : [];
     requestAnimationFrame(() => drawStrokes(pad, strokes));
-
-    function syncCopyPenUI() {
-      if (padWrap) padWrap.classList.toggle('pen-only', penOnlyMode);
-      if (padPenBtn) {
-        padPenBtn.textContent = penOnlyMode ? '🖐️ 펜전용 ON' : '🖐️ 펜전용 OFF';
-        padPenBtn.className = `px-2 py-1 rounded-lg font-bold ${penOnlyMode ? 'bg-emerald-800 text-white' : 'bg-white text-slate-700 border border-slate-300'}`;
-      }
-    }
-    syncCopyPenUI();
-    if (padPenBtn) padPenBtn.onclick = () => {
-      penOnlyMode = !penOnlyMode;
-      syncCopyPenUI();
-      showToast(penOnlyMode ? '🖐️ 펜전용 ON (손바닥 무시 · 애플펜슬 전용)' : '🖐️ 펜전용 OFF (손가락 필기 가능)');
-    };
-
-    const lockBtn = document.getElementById('copyPadLockBtn');
-    function syncLockUI() {
-      const locked = document.body.classList.contains('pad-scroll-lock');
-      if (lockBtn) {
-        lockBtn.textContent = locked ? '🔒 화면고정 ON' : '🔓 화면고정';
-        lockBtn.className = `px-2 py-1 rounded-lg font-bold ${locked ? 'bg-amber-500 text-slate-950' : 'bg-white text-slate-700 border border-slate-300'}`;
-      }
-    }
-    syncLockUI();
-    if (lockBtn) lockBtn.onclick = () => {
-      document.body.classList.toggle('pad-scroll-lock');
-      syncLockUI();
-      showToast(document.body.classList.contains('pad-scroll-lock') ? '🔒 화면고정 ON (스크롤 완전 잠금)' : '🔓 화면고정 OFF');
-    };
-
-    // iOS Safari 스크롤 및 줌 원천 차단
-    const blockTouchScroll = ev => {
-      if (penOnlyMode || ev.target === pad) ev.preventDefault();
-    };
-    pad.addEventListener('touchstart', blockTouchScroll, { passive: false });
-    pad.addEventListener('touchmove', blockTouchScroll, { passive: false });
-    if (padWrap) {
-      padWrap.addEventListener('touchstart', blockTouchScroll, { passive: false });
-      padWrap.addEventListener('touchmove', blockTouchScroll, { passive: false });
-    }
-
-    let drawing = false, cur = null, activePointerId = null, cachedRect = null;
-    const ptWithRect = (ev, r) => [Math.max(0,Math.min(1,(ev.clientX-r.left)/Math.max(1,r.width))), Math.max(0,Math.min(1,(ev.clientY-r.top)/Math.max(1,r.height)))];
-    const end = ev => {
-      if (!drawing) return;
-      if (ev && activePointerId !== null && ev.pointerId !== activePointerId) return;
-      drawing = false; cur = null; cachedRect = null;
-      const pid = activePointerId; activePointerId = null;
-      if (pid !== null) { try{pad.releasePointerCapture(pid);}catch(e){} }
-      drawStrokes(pad, strokes);
-      const m=loadInk(COPY_INK_KEY); m[cid]=strokes; saveInk(COPY_INK_KEY, m);
-    };
-    pad.oncontextmenu = ev => ev.preventDefault();
-    pad.onselectstart = ev => ev.preventDefault();
-    pad.onpointerdown = ev => {
-      if (penOnlyMode && ev.pointerType === 'touch') return;
-      if (drawing && activePointerId !== null && ev.pointerId !== activePointerId) return;
-      ev.preventDefault();
-      try{pad.setPointerCapture(ev.pointerId);}catch(e){}
-      if (ev.pointerType === 'pen') window._bdLastPenDrawTs = Date.now();
-      drawing = true; activePointerId = ev.pointerId;
-      cachedRect = syncCanvasSize(pad).rect;
-      const pNorm = ptWithRect(ev, cachedRect);
-      cur = {color:copyPenColor,width:1.9,alpha:0.96,pts:[pNorm]};
-      strokes.push(cur);
-      drawIncrementalDot(pad, cur, pNorm);
-    };
-    pad.onpointermove = ev => {
-      if (!drawing || !cur || ev.pointerId !== activePointerId) return;
-      if (penOnlyMode && ev.pointerType === 'touch') return;
-      if (ev.pointerType === 'pen') window._bdLastPenDrawTs = Date.now();
-      ev.preventDefault();
-      const r = cachedRect || (cachedRect = pad.getBoundingClientRect());
-      const evs = ev.getCoalescedEvents ? ev.getCoalescedEvents() : [ev];
-      const list = evs.length ? evs : [ev];
-      for (let i = 0; i < list.length; i++) {
-        const pNorm = ptWithRect(list[i], r);
-        const prev = cur.pts[cur.pts.length - 1];
-        if (Math.hypot((pNorm[0]-prev[0])*r.width, (pNorm[1]-prev[1])*r.height) < 2.2) continue;
-        cur.pts.push(pNorm);
-        drawIncrementalSeg(pad, cur, prev, pNorm, r);
-      }
-    };
-    pad.onpointerup = end; pad.onpointercancel = end; pad.onlostpointercapture = end;
+    let drawing = false, cur = null;
+    const pt = ev => { const r = pad.getBoundingClientRect(); return [Math.max(0,Math.min(1,(ev.clientX-r.left)/Math.max(1,r.width))), Math.max(0,Math.min(1,(ev.clientY-r.top)/Math.max(1,r.height)))]; };
+    pad.onpointerdown = ev => { if (penOnlyMode && ev.pointerType === 'touch') return; ev.preventDefault(); try{pad.setPointerCapture(ev.pointerId);}catch(e){} drawing=true; cur={color:copyPenColor,width:2.3,alpha:0.95,pts:[pt(ev)]}; strokes.push(cur); drawStrokes(pad, strokes); };
+    pad.onpointermove = ev => { if (!drawing||!cur) return; ev.preventDefault(); cur.pts.push(pt(ev)); drawStrokes(pad, strokes); };
+    const end = ev => { if (!drawing) return; drawing=false; cur=null; try{pad.releasePointerCapture(ev.pointerId);}catch(e){} const m=loadInk(COPY_INK_KEY); m[cid]=strokes; saveInk(COPY_INK_KEY, m); };
+    pad.onpointerup = end; pad.onpointercancel = end;
     document.getElementById('copyPadUndoBtn').onclick = () => { strokes.pop(); const m=loadInk(COPY_INK_KEY); m[cid]=strokes; saveInk(COPY_INK_KEY, m); drawStrokes(pad, strokes); };
-    document.getElementById('copyPadClearBtn').onclick = () => {
-      if (strokes.length && !confirm('필사 노트를 모두 지울까요?')) return;
-      strokes=[]; const m=loadInk(COPY_INK_KEY); delete m[cid]; saveInk(COPY_INK_KEY, m); drawStrokes(pad, strokes);
-    };
+    document.getElementById('copyPadClearBtn').onclick = () => { strokes=[]; const m=loadInk(COPY_INK_KEY); delete m[cid]; saveInk(COPY_INK_KEY, m); drawStrokes(pad, strokes); };
     document.querySelectorAll('.cp-color-btn').forEach(b => b.onclick = () => { copyPenColor = b.dataset.cpcolor; showToast('펜 색상 변경됨'); });
   }
 }
@@ -1623,12 +1463,27 @@ document.getElementById('appMain').addEventListener('input', e => {
     if (el) el.textContent = `공백포함 ${e.target.value.length}자 / 공백제외 ${e.target.value.replace(/\s/g,'').length}자`;
   }
   if (e.target && e.target.id === 'copyTextarea') {
-    const pos = e.target.selectionStart;
-    state.copyInputs[state.copyId] = e.target.value;
+    const val = e.target.value;
+    state.copyInputs[state.copyId] = val;
     saveState();
-    render();
-    const ta = document.getElementById('copyTextarea');
-    if (ta) { ta.focus(); try { ta.setSelectionRange(pos, pos); } catch(_) {} }
+    const cur = COPYING_TEXTS.find(c => c.id === state.copyId) || COPYING_TEXTS[0];
+    const target = cur.text || '';
+    let ok = 0, diffHtml = '';
+    for (let i = 0; i < target.length; i++) {
+      const ch = escHtml(target[i]);
+      if (i < val.length) {
+        if (val[i] === target[i]) { ok++; diffHtml += `<span class="text-emerald-700 font-bold bg-emerald-50">${ch}</span>`; }
+        else { diffHtml += `<span class="text-rose-700 font-bold bg-rose-100 underline">${ch}</span>`; }
+      } else {
+        diffHtml += `<span class="text-slate-400">${ch}</span>`;
+      }
+    }
+    const progress = target.length ? Math.min(100, Math.round(val.length / target.length * 100)) : 0;
+    const acc = val.length ? Math.round(ok / Math.min(val.length, target.length) * 100) : 100;
+    const db = document.getElementById('copyDiffBox');
+    if (db) db.innerHTML = diffHtml;
+    const st = document.getElementById('copyStatsSpan');
+    if (st) st.innerHTML = `진행률: <strong class="text-emerald-700">${progress}%</strong> · 정확도: <strong class="${acc>=95?'text-emerald-700':'text-amber-700'}">${acc}%</strong>`;
   }
 });
 
@@ -1665,8 +1520,12 @@ document.getElementById('appMain').addEventListener('change', e => {
         <div class="${mode==='2col'?'bdp-grid-2col':''}">${list.map((q,i) => `<div class="bdp-item">
           <div class="bdp-qhead"><strong>${i+1}번</strong><span>${escHtml(q.lvLabel)}</span></div>
           <div class="bdp-stmt">${escHtml(q.stem)}</div>
-          ${q.passage ? `<div style="font-size:9pt;background:#fafafa;padding:6px;border:1px solid #cbd5e1;margin-bottom:6px">${escHtml(q.passage)}</div>` : ''}
+          ${q.passage ? `<div style="font-size:9pt;background:#fafafa;padding:6px;border:1px solid #cbd5e1;margin-bottom:6px;white-space:pre-line">${escHtml(q.passage)}</div>` : ''}
+          ${q.materialTitle || q.materialUnit ? `<div style="display:flex;justify-content:space-between;font-size:8.5pt;font-weight:700;margin-bottom:3px"><span>${escHtml(q.materialTitle||'')}</span><span>${escHtml(q.materialUnit||'')}</span></div>` : ''}
           ${q.tableHtml || ''}
+          ${q.chartImg ? `<img src="${q.chartImg}" style="max-width:100%;height:auto;margin:4px 0" />` : ''}
+          ${q.note ? `<div style="font-size:8pt;color:#475569;margin-top:3px;white-space:pre-line">${escHtml(q.note)}</div>` : ''}
+          ${Array.isArray(q.bogi) && q.bogi.length ? `<div style="font-size:8.8pt;background:#fffbeb;padding:6px;border:1px solid #fde68a;margin:5px 0"><strong>&lt;보기&gt;</strong>${q.bogi.map(b=>`<div>${escHtml(b)}</div>`).join('')}</div>` : ''}
           <div style="font-size:9.3pt;margin-top:4px">${(q.choices||[]).map((c,ci)=>`<div>${getChoiceMark(ci)} ${escHtml(c)}</div>`).join('')}</div>
           ${mode==='1col' ? '<div class="bdp-scratch">손풀이 여백</div>' : ''}
           ${mode==='review' ? `<div class="bdp-ans"><strong>정답: ${getChoiceMark(q.answer)}</strong>\n${escHtml(q.explanation)}</div>` : ''}
@@ -1747,9 +1606,9 @@ document.addEventListener('keydown', e => {
 });
 
 if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(()=>{})); }
-fetch('./db/questions_bd.json').then(r => r.ok ? r.json() : null).then(d => {
-  if (Array.isArray(d) && d.length) { QUESTIONS = d; render(); showToast(`🦌 전투사슴 DB ${d.length}제 + 논술 6선 + 시정 브리핑 + 필사 16편 로드 완료!`); }
-}).catch(() => {});
+fetch('./db/questions_bd.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(d => {
+  if (Array.isArray(d) && d.length) { QUESTIONS = d; render(); showToast(`🦌 전투사슴 v2.1 · ${d.length}제 + 논술 ${ESSAY_TOPICS.length}선 + 브리핑 ${DAEJEON_BRIEFINGS.length}건 + 필사 ${COPYING_TEXTS.length}편 로드 완료!`); }
+}).catch(() => { showToast('⚠️ db/questions_bd.json 로드 실패 — 네트워크 또는 파일 경로를 확인하세요.'); });
 
 loadState();
 render();
