@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="전투사슴" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-  <title>🦌 전투사슴 — 대전시 본청 전입시험 통합 PWA v2.1.7</title>
+  <title>🦌 전투사슴 — 대전시 본청 전입시험 통합 PWA v2.1.8</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap');
@@ -137,7 +137,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-base sm:text-lg font-extrabold tracking-tight">전투사슴</h1>
-            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-400/30">v2.1.7 대전시 전입</span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-400/30">v2.1.8 대전시 전입</span>
           </div>
           <p class="text-[11px] text-emerald-200/80 hidden sm:block">NCS 적성 · 대전시 정책논술 · 2027 대전시정 전문가 · 타이핑/손글씨 필사</p>
         </div>
@@ -169,6 +169,8 @@
     <nav class="bg-emerald-900/90 border-t border-emerald-800">
       <div class="max-w-6xl mx-auto px-2 sm:px-5 flex gap-1.5 overflow-x-auto tab-scroll py-1.5" id="mainNav">
         <button type="button" data-tab="ncs" class="main-tab shrink-0 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold bg-amber-400 text-slate-950">🎯 1. NCS형</button>
+        <button type="button" data-tab="today" class="main-tab shrink-0 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold text-emerald-100 hover:bg-emerald-800">📅 오늘의 할일</button>
+        <button type="button" data-tab="comm" class="main-tab shrink-0 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold text-emerald-100 hover:bg-emerald-800">💬 소통창구</button>
         <button type="button" data-tab="essay" class="main-tab shrink-0 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold text-emerald-100 hover:bg-emerald-800">✍️ 2. 논술형</button>
         <button type="button" data-tab="daejeon" class="main-tab shrink-0 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold text-emerald-100 hover:bg-emerald-800">🏙️ 3. 대전시 전문가</button>
         <button type="button" data-tab="copying" class="main-tab shrink-0 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold text-emerald-100 hover:bg-emerald-800">📖 4. 필사형 자료</button>
@@ -247,7 +249,7 @@
   </div>
 
   <footer class="bg-white border-t border-slate-200 py-3 px-4 text-center text-xs text-slate-500">
-    🦌 전투사슴 v2.1.7 · 대전광역시 본청 전입시험 전용 (자동 PIN락 · 패드 필기 · 3모드 인쇄 · 누적오답 영구보존)
+    🦌 전투사슴 v2.1.8 · 대전광역시 본청 전입시험 전용 (자동 PIN락 · 패드 필기 · 3모드 인쇄 · 누적오답 영구보존)
   </footer>
 
 <script>
@@ -1592,6 +1594,265 @@ function bindInkCanvases() {
 }
 
 // ===================== 7. MAIN RENDER & EVENTS =====================
+
+const SASEUM_TODAY_KEY = 'battledeer_today_plan_v1';
+const SASEUM_GEMINI_KEY = 'battledeer_gemini_apikey_v1';
+const SASEUM_CHAT_KEY = 'battledeer_comm_chat_v1';
+const SASEUM_MAIL_KEY = 'battledeer_comm_mail_v1';
+const SASEUM_REMOTE_PACK_KEY = 'battledeer_remote_pack_v1';
+
+function getSaseumTodayPlan() {
+  try {
+    const raw = localStorage.getItem(SASEUM_TODAY_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  return {
+    date: getTodayKey(),
+    planText: '의사소통 10, 문제해결 5, 자원관리 5, 대전시정 5',
+    questionIds: [],
+    todos: [
+      { id: 'sd-1', tag: '문제', text: '오늘 배정된 NCS·대전시정 통합 세트 풀기' },
+      { id: 'sd-2', tag: '시정', text: '3. 대전시 전문가 최신 브리핑 2건 정독' },
+      { id: 'sd-3', tag: '필사', text: '4. 필사형 자료 1편 손글씨 연습' }
+    ],
+    doneMap: {}
+  };
+}
+function saveSaseumTodayPlan(p) {
+  try { localStorage.setItem(SASEUM_TODAY_KEY, JSON.stringify(p)); } catch(e) {}
+}
+function getSaseumRemotePack() {
+  try { return JSON.parse(localStorage.getItem(SASEUM_REMOTE_PACK_KEY) || 'null'); } catch(e) { return null; }
+}
+function getSaseumGeminiKey() {
+  try { return (localStorage.getItem(SASEUM_GEMINI_KEY) || '').trim(); } catch(e) { return ''; }
+}
+function getSaseumChatHistory() {
+  try { return JSON.parse(localStorage.getItem(SASEUM_CHAT_KEY) || '[]'); } catch(e) { return []; }
+}
+function saveSaseumChatHistory(arr) {
+  try { localStorage.setItem(SASEUM_CHAT_KEY, JSON.stringify(arr.slice(-30))); } catch(e) {}
+}
+function getSaseumMailBox() {
+  try { return JSON.parse(localStorage.getItem(SASEUM_MAIL_KEY) || '{"sent":[],"outbox":[]}'); } catch(e) { return { sent: [], outbox: [] }; }
+}
+function saveSaseumMailBox(box) {
+  try { localStorage.setItem(SASEUM_MAIL_KEY, JSON.stringify(box)); } catch(e) {}
+}
+
+function buildSaseumTodayQuestions(planText) {
+  const txt = String(planText || '').trim();
+  const rules = [
+    { re: /(의사소통|의사|국어|comm)\s*(\d+)/i, fn: q => q.area === 'ncs' && q.sub === 'comm', def: 10 },
+    { re: /(수리|계산|num)\s*(\d+)/i, fn: q => q.area === 'ncs' && q.sub === 'num', def: 5 },
+    { re: /(문제해결|문제|prob)\s*(\d+)/i, fn: q => q.area === 'ncs' && q.sub === 'prob', def: 5 },
+    { re: /(자원관리|자원|res)\s*(\d+)/i, fn: q => q.area === 'ncs' && q.sub === 'res', def: 5 },
+    { re: /(조직이해|조직|org)\s*(\d+)/i, fn: q => q.area === 'ncs' && q.sub === 'org', def: 5 },
+    { re: /(대전시정|대전|시정|daejeon)\s*(\d+)/i, fn: q => q.area === 'daejeon', def: 5 },
+    { re: /(오답|복습|레이더|wrong)\s*(\d+)/i, fn: q => state.wrongIds[q.id] && !state.wrongIds[q.id].resolved, def: 10 }
+  ];
+  const picked = [];
+  const usedIds = new Set();
+  let matchedAny = false;
+  rules.forEach(r => {
+    const m = txt.match(r.re);
+    if (!m) return;
+    matchedAny = true;
+    const count = Math.max(1, Math.min(50, Number(m[2]) || r.def));
+    const pool = QUESTIONS.filter(q => r.fn(q) && !usedIds.has(q.id));
+    // Unsolved first, then solved
+    const unsolved = pool.filter(q => state.answers[q.id] === undefined);
+    const solved = pool.filter(q => state.answers[q.id] !== undefined);
+    const chosen = unsolved.concat(solved).slice(0, count);
+    chosen.forEach(q => { usedIds.add(q.id); picked.push(q.id); });
+  });
+  if (!matchedAny) {
+    // Fallback: pick 15 unsolved across all areas
+    const pool = QUESTIONS.filter(q => state.answers[q.id] === undefined).slice(0, 15);
+    pool.forEach(q => picked.push(q.id));
+  }
+  return picked;
+}
+
+function renderTodayTab() {
+  const plan = getSaseumTodayPlan();
+  const remote = getSaseumRemotePack();
+  const qMap = new Map(QUESTIONS.map(q => [q.id, q]));
+  const todayQs = (plan.questionIds || []).map(id => qMap.get(id)).filter(Boolean);
+  const solvedToday = todayQs.filter(q => state.answers[q.id] !== undefined).length;
+  const todos = (remote && Array.isArray(remote.todos) && remote.todos.length ? remote.todos : []).concat(plan.todos || []);
+  const doneMap = plan.doneMap || {};
+  const doneCount = todos.filter(t => !!doneMap[t.id]).length;
+  const todoPct = todos.length ? Math.round((doneCount / todos.length) * 100) : 0;
+
+  return `
+  <div class="space-y-4">
+    <div class="bg-gradient-to-r from-emerald-950 via-emerald-900 to-teal-900 text-white rounded-2xl p-4 sm:p-5 border border-emerald-500/30 shadow-lg">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <div>
+          <span class="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold">📅 오늘의 할일 · 원스톱 학습장</span>
+          <h2 class="text-lg sm:text-xl font-extrabold mt-1">${escapeHtml(remote && remote.title ? remote.title : '오늘 목표 설정 & 한 화면 바로 풀기')}</h2>
+          <p class="text-xs text-emerald-200 mt-0.5">여기서 풀고 틀린 문제는 <b>오답레이더</b>에 자동 저장됩니다.</p>
+        </div>
+        <button type="button" id="saseumTodayDriveSyncBtn" class="px-3 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-extrabold shadow-sm">☁️ 드라이브 새로고침</button>
+      </div>
+
+      <div class="bg-emerald-950/60 border border-emerald-700/60 rounded-xl p-3 mt-3 space-y-2">
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" data-preset="의사소통 10, 문제해결 5, 자원관리 5, 대전시정 5" class="saseum-preset-btn px-2.5 py-1 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-[11px] font-bold text-emerald-100">🎯 기본루틴 (25제)</button>
+          <button type="button" data-preset="의사소통 10, 수리 5, 조직이해 5" class="saseum-preset-btn px-2.5 py-1 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-[11px] font-bold text-emerald-100">📘 NCS 집중 (20제)</button>
+          <button type="button" data-preset="대전시정 10, 오답 10" class="saseum-preset-btn px-2.5 py-1 rounded-lg bg-amber-500/25 hover:bg-amber-500/40 border border-amber-400/40 text-[11px] font-bold text-amber-200">🔥 시정+오답복습 (20제)</button>
+        </div>
+        <form id="saseumPlanBuildForm" class="flex flex-wrap gap-2">
+          <input type="text" id="saseumPlanInput" value="${escapeHtml(plan.planText || '')}" placeholder="예: 의사소통 10, 수리 5, 문제해결 5, 대전시정 5, 오답 5" class="flex-1 min-w-[220px] px-3 py-2 rounded-xl bg-white text-slate-900 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-amber-400" />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold">⚡ 오늘 문제지 짜기</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ✅ 오늘의 할일 체크리스트 -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <h3 class="text-sm font-extrabold text-slate-900">✅ 오늘의 할일 체크리스트</h3>
+          <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold">${doneCount}/${todos.length} 완료 (${todoPct}%)</span>
+        </div>
+        <div class="w-full sm:w-44 h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-emerald-500" style="width:${todoPct}%"></div></div>
+      </div>
+      <div class="space-y-1.5 mb-3">
+        ${todos.map(t => {
+          const chk = !!doneMap[t.id];
+          const isCustom = String(t.id).startsWith('sc-');
+          return `
+            <div class="flex items-center justify-between gap-2 p-2 rounded-xl border ${chk ? 'bg-emerald-50/70 border-emerald-200' : 'bg-slate-50 border-slate-200'}">
+              <label class="flex items-center gap-2 flex-1 cursor-pointer">
+                <input type="checkbox" data-stodoid="${escapeHtml(t.id)}" class="saseum-todo-chk w-4 h-4 accent-emerald-600" ${chk ? 'checked' : ''} />
+                ${t.tag ? `<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold">${escapeHtml(t.tag)}</span>` : ''}
+                <span class="text-xs font-semibold ${chk ? 'line-through text-slate-400' : 'text-slate-800'}">${escapeHtml(t.text)}</span>
+              </label>
+              ${isCustom ? `<button type="button" data-delstodo="${escapeHtml(t.id)}" class="saseum-todo-del px-2 py-0.5 rounded text-[11px] font-bold text-rose-600 hover:bg-rose-50">삭제</button>` : ''}
+            </div>
+          `;
+        }).join('')}
+      </div>
+      <form id="saseumTodoAddForm" class="flex gap-2">
+        <input type="text" id="saseumTodoInput" placeholder="직접 할일 추가..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+        <button type="submit" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">+ 추가</button>
+      </form>
+    </div>
+
+    <!-- 🎯 오늘의 통합 문제지 -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h3 class="text-sm font-extrabold text-slate-900">🎯 오늘의 통합 문제지 (${solvedToday} / ${todayQs.length}문항 풀이)</h3>
+          <p class="text-[11px] text-slate-500">아래에서 바로 채점·필기할 수 있으며 오답은 자동으로 오답레이더에 저장됩니다.</p>
+        </div>
+        ${renderLayoutSwitcher()}
+      </div>
+      ${todayQs.length ? renderQuestionListSection(todayQs, 'today_set') : `
+        <div class="p-6 text-center rounded-xl bg-slate-50 border border-dashed border-slate-300 text-xs text-slate-500">
+          위에서 원하는 과목과 문항 수(예: <b>의사소통 10, 대전시정 5</b>)를 적고 <b>[⚡ 오늘 문제지 짜기]</b>를 눌러주세요!
+        </div>
+      `}
+    </div>
+  </div>
+  `;
+}
+
+function renderCommTab() {
+  const apiKey = getSaseumGeminiKey();
+  const chat = getSaseumChatHistory();
+  const mail = getSaseumMailBox();
+  const recentWrong = Object.entries(state.wrongIds).filter(([,v]) => !v.resolved).slice(0, 5);
+
+  return `
+  <div class="space-y-4">
+    <div class="bg-gradient-to-r from-slate-900 via-emerald-950 to-cyan-950 text-white rounded-2xl p-4 sm:p-5 border border-cyan-500/30 shadow-lg">
+      <span class="px-2 py-0.5 rounded-full bg-cyan-400 text-slate-950 text-[10px] font-extrabold">💬 전투사슴 직접 소통창구</span>
+      <h2 class="text-lg sm:text-xl font-extrabold mt-1">공부 막힘 즉시 해결 &amp; 드라이브 비서 우체통</h2>
+      <p class="text-xs text-cyan-100 mt-0.5">공부하다 답답한 부분은 바로 질문하고, 자료 보강·수정 요청은 드라이브 우체통으로 보내세요.</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <!-- ① 즉석 AI 질문창 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <h3 class="text-sm font-extrabold text-slate-900">⚡ 즉석 질문하기 (2초 실시간 답변)</h3>
+          <button type="button" id="toggleGeminiKeyBtn" class="px-2.5 py-1 rounded-lg ${apiKey ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'} text-[11px] font-bold">
+            ${apiKey ? '🔑 API 키 연결됨' : '🔑 API 키 등록'}
+          </button>
+        </div>
+
+        <div id="geminiKeyBox" class="${apiKey ? 'hidden' : ''} mb-3 p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
+          <div class="text-[11px] text-amber-900 leading-relaxed">
+            실시간 답변을 위해 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="underline font-bold">Google AI Studio</a> 무료 API 키를 1회만 입력해 주세요. (기기에만 안전 저장)
+          </div>
+          <div class="flex gap-2">
+            <input type="password" id="saseumGeminiKeyInput" value="${escapeHtml(apiKey)}" placeholder="AIza..." class="flex-1 px-2.5 py-1.5 rounded-lg border border-amber-300 text-xs font-mono" />
+            <button type="button" id="saveGeminiKeyBtn" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold">저장</button>
+          </div>
+        </div>
+
+        <div id="saseumChatLog" class="flex-1 min-h-[240px] max-h-[380px] overflow-y-auto space-y-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 mb-3 text-xs">
+          ${chat.length ? chat.map(m => `
+            <div class="p-2.5 rounded-xl ${m.role === 'user' ? 'bg-emerald-600 text-white ml-6' : 'bg-white border border-slate-200 text-slate-800 mr-6'}">
+              <div class="text-[10px] font-extrabold opacity-75 mb-1">${m.role === 'user' ? '🙋 나' : '🦌 제미나이'}</div>
+              <div class="whitespace-pre-wrap leading-relaxed">${escapeHtml(m.text)}</div>
+            </div>
+          `).join('') : '<div class="text-slate-400 text-center py-10">궁금한 개념, 헷갈리는 지문, 대전시정 질문을 편하게 물어보세요!</div>'}
+        </div>
+
+        ${recentWrong.length ? `
+          <div class="flex flex-wrap items-center gap-1.5 mb-2">
+            <span class="text-[10px] font-bold text-slate-500">오답 바로 묻기:</span>
+            ${recentWrong.map(([qid]) => `<button type="button" data-askqid="${escapeHtml(qid)}" class="saseum-ask-wrong px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 border border-rose-200 text-[10px] font-bold text-rose-700">${escapeHtml(qid)}</button>`).join('')}
+          </div>
+        ` : ''}
+
+        <form id="saseumCommChatForm" class="flex gap-2">
+          <input type="text" id="saseumCommChatInput" placeholder="질문을 입력하세요..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">전송</button>
+        </form>
+      </div>
+
+      <!-- ② 비서 우체통 (드라이브 양방향 요청/답변함) -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <h3 class="text-sm font-extrabold text-slate-900">📮 비서 우체통 (자료 제작 · 수정 요청)</h3>
+          <button type="button" id="saseumMailSyncBtn" class="px-2.5 py-1 rounded-lg bg-cyan-100 hover:bg-cyan-200 text-cyan-900 text-[11px] font-bold">🔄 답장함 확인</button>
+        </div>
+        <p class="text-[11px] text-slate-500 mb-3 leading-relaxed">
+          *"이 문제 해설 수정 필요"*, *"트램 최신 자료 브리핑에 추가해줘"* 등을 보내두면 구글 드라이브 우체통에 저장되어 제미나이가 처리 후 답장을 넣어드립니다.
+        </p>
+
+        <form id="saseumMailForm" class="space-y-2 mb-3">
+          <textarea id="saseumMailInput" rows="3" placeholder="요청하실 자료나 불편한 점을 자유롭게 적어주세요..." class="w-full p-2.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-cyan-500"></textarea>
+          <div class="flex justify-end">
+            <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold">📤 드라이브 우체통으로 보내기</button>
+          </div>
+        </form>
+
+        <div class="space-y-2 flex-1 max-h-[260px] overflow-y-auto text-xs">
+          ${(mail.outbox || []).length ? mail.outbox.map(o => `
+            <div class="p-2.5 rounded-xl bg-cyan-50 border border-cyan-200 text-slate-800">
+              <div class="text-[10px] font-extrabold text-cyan-800 mb-1">📩 도착한 답장 (${escapeHtml(o.at || '')})</div>
+              <div class="whitespace-pre-wrap leading-relaxed">${escapeHtml(o.text || '')}</div>
+            </div>
+          `).join('') : ''}
+          ${(mail.sent || []).slice().reverse().slice(0, 5).map(s => `
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700">
+              <div class="text-[10px] font-bold text-slate-400 mb-0.5">📤 보낸 요청 (${escapeHtml(s.at || '')}) · ${escapeHtml(s.status || '전송됨')}</div>
+              <div class="whitespace-pre-wrap">${escapeHtml(s.text || '')}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  </div>
+  `;
+}
+
 function render() {
   document.body.classList.remove('font-md','font-lg','theme-sepia','theme-dark');
   if (state.fontSize==='md') document.body.classList.add('font-md');
@@ -1615,6 +1876,8 @@ function render() {
   else if (state.tab === 'essay') main.innerHTML = renderEssayTab();
   else if (state.tab === 'daejeon') main.innerHTML = renderDaejeonTab();
   else if (state.tab === 'copying') main.innerHTML = renderCopyingTab();
+  else if (state.tab === 'today') main.innerHTML = renderTodayTab();
+  else if (state.tab === 'comm') main.innerHTML = renderCommTab();
   else if (state.tab === 'radar') main.innerHTML = renderRadarTab();
 
   bindInkCanvases();
@@ -1721,6 +1984,14 @@ async function fetchFromDriveSync(url) {
   if (data.content && typeof data.content === 'object') {
     cUpdated = applyContentPayload(data.content);
   }
+  if (data.dailyPack && typeof data.dailyPack === 'object') {
+    try { localStorage.setItem(SASEUM_REMOTE_PACK_KEY, JSON.stringify(data.dailyPack)); } catch(e) {}
+  }
+  if (Array.isArray(data.outbox)) {
+    const box = getSaseumMailBox();
+    box.outbox = data.outbox;
+    saveSaseumMailBox(box);
+  }
   if (qUpdated || cUpdated) {
     await saveDriveOfflineCache(qUpdated ? QUESTIONS : null, cUpdated ? data.content : null);
     const nowStr = new Date().toLocaleString('ko-KR', { hour12: false });
@@ -1778,37 +2049,197 @@ document.getElementById('saveDriveSyncBtn').onclick = async () => {
 
 document.getElementById('forceUpdateAppBtn').onclick = async () => {
   const driveUrl = getDriveSyncUrl();
-  if (driveUrl) {
-    showToast('☁️ 드라이브 최신 자료 동기화 중...');
-    try {
-      if ('caches' in window) {
-        const ks = await caches.keys();
-        await Promise.all(ks.filter(k => k !== DRIVE_CACHE_NAME).map(k => caches.delete(k)));
-      }
-      if ('serviceWorker' in navigator) {
-        const rs = await navigator.serviceWorker.getRegistrations();
-        await Promise.all(rs.map(r => r.update().catch(()=>{})));
-      }
-      await fetchFromDriveSync(driveUrl);
-      render();
-      showToast(`⚡ 드라이브 최신화 완료 · ${QUESTIONS.length}제 + 논술 ${ESSAY_TOPICS.length}선 + 브리핑 ${DAEJEON_BRIEFINGS.length}건 + 필사 ${COPYING_TEXTS.length}편`);
-      return;
-    } catch(e) {
-      showToast('⚠️ 드라이브 연결 실패 — 앱 캐시 새로고침으로 전환합니다.');
+  showToast('⚡ 최신 버전 & 드라이브 자료 확인 중...');
+  try {
+    if (driveUrl) await fetchFromDriveSync(driveUrl).catch(()=>{});
+    if ('caches' in window) {
+      const ks = await caches.keys();
+      await Promise.all(ks.filter(k => k !== DRIVE_CACHE_NAME).map(k => caches.delete(k)));
     }
-  } else {
-    showToast('⚡ 최신 자료 및 캐시 새로고침 중...');
-    try {
-      if ('caches' in window) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
-      if ('serviceWorker' in navigator) { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.update().catch(()=>{}))); }
-    } catch(e) {}
-  }
+    if ('serviceWorker' in navigator) {
+      const rs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(rs.map(r => r.update().catch(()=>{})));
+    }
+  } catch(e) {}
   setTimeout(() => {
     const u = new URL(location.href);
     u.searchParams.set('v', String(Date.now()));
     location.replace(u.toString());
   }, 250);
 };
+
+// Today & Comm Event Listeners
+document.getElementById('appMain').addEventListener('click', async e => {
+  if (e.target.closest('#saseumTodayDriveSyncBtn') || e.target.closest('#saseumMailSyncBtn')) {
+    const url = getDriveSyncUrl();
+    if (!url) { document.getElementById('openDriveSyncBtn')?.click(); return; }
+    showToast('☁️ 드라이브 동기화 중...');
+    try {
+      await fetchFromDriveSync(url);
+      render();
+      showToast('✅ 드라이브 최신 자료·답장함 동기화 완료!');
+    } catch(err) {
+      showToast('⚠️ 동기화 실패: 네트워크/권한을 확인해 주세요.');
+    }
+    return;
+  }
+  const pBtn = e.target.closest('.saseum-preset-btn');
+  if (pBtn) {
+    const inp = document.getElementById('saseumPlanInput');
+    if (inp) inp.value = pBtn.dataset.preset;
+    const plan = getSaseumTodayPlan();
+    plan.planText = pBtn.dataset.preset;
+    plan.questionIds = buildSaseumTodayQuestions(plan.planText);
+    saveSaseumTodayPlan(plan);
+    render();
+    showToast('⚡ 오늘 문제지 ' + plan.questionIds.length + '문항 편성 완료!');
+    return;
+  }
+  const delBtn = e.target.closest('.saseum-todo-del');
+  if (delBtn) {
+    const plan = getSaseumTodayPlan();
+    plan.todos = (plan.todos || []).filter(t => t.id !== delBtn.dataset.delstodo);
+    if (plan.doneMap) delete plan.doneMap[delBtn.dataset.delstodo];
+    saveSaseumTodayPlan(plan);
+    render();
+    return;
+  }
+  if (e.target.closest('#toggleGeminiKeyBtn')) {
+    document.getElementById('geminiKeyBox')?.classList.toggle('hidden');
+    return;
+  }
+  if (e.target.closest('#saveGeminiKeyBtn')) {
+    const k = (document.getElementById('saseumGeminiKeyInput')?.value || '').trim();
+    try { localStorage.setItem(SASEUM_GEMINI_KEY, k); } catch(err) {}
+    showToast(k ? '🔑 Gemini API 키가 저장되었습니다!' : '🔑 API 키가 제거되었습니다.');
+    render();
+    return;
+  }
+  const askWrong = e.target.closest('.saseum-ask-wrong');
+  if (askWrong) {
+    const qid = askWrong.dataset.askqid;
+    const q = QUESTIONS.find(x => x.id === qid);
+    const inp = document.getElementById('saseumCommChatInput');
+    if (q && inp) {
+      inp.value = `[${q.id}] "${String(q.stem || '').slice(0, 80)}..." 이 문제 핵심 함정과 정답 이유를 쉽게 설명해줘.`;
+      inp.focus();
+    }
+    return;
+  }
+});
+
+document.getElementById('appMain').addEventListener('change', e => {
+  if (e.target && e.target.classList.contains('saseum-todo-chk')) {
+    const plan = getSaseumTodayPlan();
+    plan.doneMap = plan.doneMap || {};
+    plan.doneMap[e.target.dataset.stodoid] = e.target.checked;
+    saveSaseumTodayPlan(plan);
+    render();
+  }
+});
+
+document.getElementById('appMain').addEventListener('submit', async e => {
+  if (e.target && e.target.id === 'saseumPlanBuildForm') {
+    e.preventDefault();
+    const txt = (document.getElementById('saseumPlanInput')?.value || '').trim();
+    const plan = getSaseumTodayPlan();
+    plan.date = getTodayKey();
+    plan.planText = txt;
+    plan.questionIds = buildSaseumTodayQuestions(txt);
+    saveSaseumTodayPlan(plan);
+    render();
+    showToast('⚡ 오늘 문제지 ' + plan.questionIds.length + '문항이 편성되었습니다!');
+    return;
+  }
+  if (e.target && e.target.id === 'saseumTodoAddForm') {
+    e.preventDefault();
+    const txt = (document.getElementById('saseumTodoInput')?.value || '').trim();
+    if (!txt) return;
+    const plan = getSaseumTodayPlan();
+    plan.todos = plan.todos || [];
+    plan.todos.push({ id: 'sc-' + Date.now(), tag: '직접', text: txt });
+    saveSaseumTodayPlan(plan);
+    render();
+    return;
+  }
+  if (e.target && e.target.id === 'saseumCommChatForm') {
+    e.preventDefault();
+    const inp = document.getElementById('saseumCommChatInput');
+    const qText = (inp && inp.value || '').trim();
+    if (!qText) return;
+    const apiKey = getSaseumGeminiKey();
+    if (!apiKey) {
+      document.getElementById('geminiKeyBox')?.classList.remove('hidden');
+      showToast('🔑 먼저 위에서 무료 Gemini API 키를 등록해 주세요.');
+      return;
+    }
+    const chat = getSaseumChatHistory();
+    chat.push({ role: 'user', text: qText });
+    saveSaseumChatHistory(chat);
+    inp.value = '';
+    render();
+    showToast('🤖 답변 생성 중...');
+    try {
+      const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: '너는 대전시 본청 전입시험(NCS·논술·대전시정) 전문 튜터야. 핵심만 명확하고 친절하게 한국어로 답해줘.\n\n질문: ' + qText }] }]
+        })
+      });
+      const json = await resp.json();
+      const ans = json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts
+        ? json.candidates[0].content.parts.map(p => p.text || '').join('')
+        : (json && json.error && json.error.message ? '오류: ' + json.error.message : '응답을 받지 못했습니다.');
+      const nextChat = getSaseumChatHistory();
+      nextChat.push({ role: 'model', text: ans });
+      saveSaseumChatHistory(nextChat);
+      render();
+    } catch(err) {
+      const nextChat = getSaseumChatHistory();
+      nextChat.push({ role: 'model', text: '네트워크 오류: ' + (err && err.message ? err.message : '연결 실패') });
+      saveSaseumChatHistory(nextChat);
+      render();
+    }
+    return;
+  }
+  if (e.target && e.target.id === 'saseumMailForm') {
+    e.preventDefault();
+    const inp = document.getElementById('saseumMailInput');
+    const msg = (inp && inp.value || '').trim();
+    if (!msg) return;
+    const url = getDriveSyncUrl();
+    const nowStr = new Date().toLocaleString('ko-KR', { hour12: false });
+    const box = getSaseumMailBox();
+    if (!url) {
+      box.sent.push({ at: nowStr, text: msg, status: '로컬 보관(드라이브 미연동)' });
+      saveSaseumMailBox(box);
+      inp.value = '';
+      render();
+      showToast('⚠️ 드라이브 URL이 없어 기기에만 임시 저장되었습니다.');
+      return;
+    }
+    showToast('📤 드라이브 우체통으로 전송 중...');
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'inbox', app: 'saseum', at: nowStr, text: msg })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      box.sent.push({ at: nowStr, text: msg, status: '드라이브 전송 완료' });
+      saveSaseumMailBox(box);
+      inp.value = '';
+      render();
+      showToast('📤 드라이브 우체통 전송 완료!');
+    } catch(err) {
+      box.sent.push({ at: nowStr, text: msg, status: '전송 실패(Apps Script doPost 확인)' });
+      saveSaseumMailBox(box);
+      render();
+      showToast('⚠️ 우체통 전송 실패: Apps Script doPost 배포 여부를 확인해 주세요.');
+    }
+  }
+});
 
 // AppMain Delegation
 document.getElementById('appMain').addEventListener('click', e => {
@@ -2116,7 +2547,7 @@ updateDriveBtnBadge();
   }
 
   if (qLoaded) {
-    showToast(`🦌 전투사슴 v2.1.7 · ${QUESTIONS.length}제 + 논술 ${ESSAY_TOPICS.length}선 + 브리핑 ${DAEJEON_BRIEFINGS.length}건 + 필사 ${COPYING_TEXTS.length}편 로드 완료!`);
+    showToast(`🦌 전투사슴 v2.1.8 · ${QUESTIONS.length}제 + 논술 ${ESSAY_TOPICS.length}선 + 브리핑 ${DAEJEON_BRIEFINGS.length}건 + 필사 ${COPYING_TEXTS.length}편 로드 완료!`);
   } else {
     showToast('⚠️ db/questions_bd.json 로드 실패 — 네트워크 또는 파일 경로를 확인하세요.');
   }
