@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="전투사슴" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-  <title>🦌 전투사슴 — 대전시 본청 전입시험 통합 PWA v2.1.8</title>
+  <title>🦌 전투사슴 — 대전시 본청 전입시험 통합 PWA v2.1.9</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap');
@@ -137,7 +137,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-base sm:text-lg font-extrabold tracking-tight">전투사슴</h1>
-            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-400/30">v2.1.8 대전시 전입</span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-400/30">v2.1.9 대전시 전입</span>
           </div>
           <p class="text-[11px] text-emerald-200/80 hidden sm:block">NCS 적성 · 대전시 정책논술 · 2027 대전시정 전문가 · 타이핑/손글씨 필사</p>
         </div>
@@ -249,7 +249,7 @@
   </div>
 
   <footer class="bg-white border-t border-slate-200 py-3 px-4 text-center text-xs text-slate-500">
-    🦌 전투사슴 v2.1.8 · 대전광역시 본청 전입시험 전용 (자동 PIN락 · 패드 필기 · 3모드 인쇄 · 누적오답 영구보존)
+    🦌 전투사슴 v2.1.9 · 대전광역시 본청 전입시험 전용 (자동 PIN락 · 패드 필기 · 3모드 인쇄 · 누적오답 영구보존)
   </footer>
 
 <script>
@@ -726,6 +726,7 @@ function showToast(msg) {
 
 function getChoiceMark(i) { return ['①','②','③','④','⑤'][i] || String(i+1); }
 function escHtml(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function escapeHtml(s) { return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 
 // ===================== 3. INFINITE CALC DRILL =====================
 function randInt(a, b) { return Math.floor(Math.random()*(b-a+1))+a; }
@@ -2547,7 +2548,7 @@ updateDriveBtnBadge();
   }
 
   if (qLoaded) {
-    showToast(`🦌 전투사슴 v2.1.8 · ${QUESTIONS.length}제 + 논술 ${ESSAY_TOPICS.length}선 + 브리핑 ${DAEJEON_BRIEFINGS.length}건 + 필사 ${COPYING_TEXTS.length}편 로드 완료!`);
+    showToast(`🦌 전투사슴 v2.1.9 · ${QUESTIONS.length}제 + 논술 ${ESSAY_TOPICS.length}선 + 브리핑 ${DAEJEON_BRIEFINGS.length}건 + 필사 ${COPYING_TEXTS.length}편 로드 완료!`);
   } else {
     showToast('⚠️ db/questions_bd.json 로드 실패 — 네트워크 또는 파일 경로를 확인하세요.');
   }
