@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="전투사슴" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-  <title>🦌 전투사슴 — 대전시 본청 전입시험 통합 PWA v2.1.9</title>
+  <title>🦌 전투사슴 — 대전시 본청 전입시험 통합 PWA v2.2.0</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap');
@@ -137,7 +137,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-base sm:text-lg font-extrabold tracking-tight">전투사슴</h1>
-            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-400/30">v2.1.9 대전시 전입</span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-400/30">v2.2.0 대전시 전입</span>
           </div>
           <p class="text-[11px] text-emerald-200/80 hidden sm:block">NCS 적성 · 대전시 정책논술 · 2027 대전시정 전문가 · 타이핑/손글씨 필사</p>
         </div>
@@ -249,7 +249,7 @@
   </div>
 
   <footer class="bg-white border-t border-slate-200 py-3 px-4 text-center text-xs text-slate-500">
-    🦌 전투사슴 v2.1.9 · 대전광역시 본청 전입시험 전용 (자동 PIN락 · 패드 필기 · 3모드 인쇄 · 누적오답 영구보존)
+    🦌 전투사슴 v2.2.0 · 대전광역시 본청 전입시험 전용 (자동 PIN락 · 패드 필기 · 3모드 인쇄 · 누적오답 영구보존)
   </footer>
 
 <script>
@@ -1933,12 +1933,60 @@ function renderDriveSyncModalStatus() {
     el.innerHTML = '✅ <b>URL 등록됨</b> — 아직 동기화 이력이 없습니다. [저장 &amp; 즉시 동기화]를 눌러 주세요.';
   }
 }
+function mergeById(baseArr, extraArr) {
+  const map = new Map();
+  (baseArr || []).forEach(item => { if (item && item.id) map.set(item.id, item); });
+  (extraArr || []).forEach(item => { if (item && item.id) map.set(item.id, item); });
+  return Array.from(map.values());
+}
+function normalizeBdQuiz(q, issueDate) {
+  return {
+    id: q.id,
+    area: q.area || 'daejeon',
+    sub: q.sub || 'admin',
+    lvLabel: q.lvLabel || (issueDate ? `대전시정 · ${issueDate}` : '대전시정'),
+    pattern: q.pattern || (issueDate ? `${issueDate} 시정브리핑` : '시정브리핑'),
+    stem: q.stem || q.question || '',
+    choices: Array.isArray(q.choices) ? q.choices : [],
+    answer: Number(q.answer || 0),
+    explanation: q.explanation || ''
+  };
+}
+function normalizeBdBriefing(b, issueDate) {
+  const kf = Array.isArray(b.keyFigures) && b.keyFigures.length ? '\n• ' + b.keyFigures.join('\n• ') : '';
+  const baseSum = b.summary || '';
+  return {
+    id: b.id,
+    cat: b.cat || b.category || '대전시정',
+    title: b.title || '',
+    date: b.date || issueDate || '',
+    url: b.url || '',
+    summary: kf && !baseSum.includes(kf) ? (baseSum + kf) : baseSum
+  };
+}
+function normalizeBdCopying(t, issueDate) {
+  return {
+    id: t.id,
+    cat: t.cat || (issueDate ? `대전시정 (${issueDate})` : '대전시정'),
+    title: t.title || '',
+    text: t.text || ''
+  };
+}
 function applyContentPayload(cObj) {
   if (!cObj || typeof cObj !== 'object') return false;
   let changed = false;
-  if (Array.isArray(cObj.briefings) && cObj.briefings.length) { DAEJEON_BRIEFINGS = cObj.briefings; changed = true; }
-  if (Array.isArray(cObj.essays) && cObj.essays.length) { ESSAY_TOPICS = cObj.essays; changed = true; }
-  if (Array.isArray(cObj.copyings) && cObj.copyings.length) { COPYING_TEXTS = cObj.copyings; changed = true; }
+  if (Array.isArray(cObj.briefings) && cObj.briefings.length) {
+    DAEJEON_BRIEFINGS = mergeById(DAEJEON_BRIEFINGS, cObj.briefings.map(b => normalizeBdBriefing(b, b.date)));
+    changed = true;
+  }
+  if (Array.isArray(cObj.essays) && cObj.essays.length) {
+    ESSAY_TOPICS = mergeById(ESSAY_TOPICS, cObj.essays);
+    changed = true;
+  }
+  if (Array.isArray(cObj.copyings) && cObj.copyings.length) {
+    COPYING_TEXTS = mergeById(COPYING_TEXTS, cObj.copyings.map(c => normalizeBdCopying(c, '')));
+    changed = true;
+  }
   return changed;
 }
 async function saveDriveOfflineCache(qArr, cObj) {
@@ -1961,7 +2009,7 @@ async function loadDriveOfflineCache() {
     const qRes = await cache.match('/__drive_cache__/questions_bd.json');
     if (qRes) {
       const qVal = await qRes.json();
-      if (Array.isArray(qVal) && qVal.length) { QUESTIONS = qVal; qLoaded = true; }
+      if (Array.isArray(qVal) && qVal.length) { QUESTIONS = mergeById(QUESTIONS, qVal); qLoaded = true; }
     }
     const cRes = await cache.match('/__drive_cache__/content_bd.json');
     if (cRes) {
@@ -1978,12 +2026,35 @@ async function fetchFromDriveSync(url) {
   const data = await res.json();
   if (!data || data.ok === false) throw new Error((data && data.error) || 'Invalid Drive response');
   let qUpdated = false, cUpdated = false;
-  if (Array.isArray(data.questions) && data.questions.length) {
-    QUESTIONS = data.questions;
+  const incomingQs = [];
+  const incomingBrfs = [];
+  const incomingCpys = [];
+  if (Array.isArray(data.questions)) incomingQs.push(...data.questions.map(q => normalizeBdQuiz(q, '')));
+  if (Array.isArray(data.extraQuestions)) incomingQs.push(...data.extraQuestions.map(q => normalizeBdQuiz(q, '')));
+  if (Array.isArray(data.packs)) {
+    data.packs.forEach(p => {
+      if (!p || typeof p !== 'object') return;
+      const dStr = p.issueDate || '';
+      if (Array.isArray(p.quizzes)) incomingQs.push(...p.quizzes.map(q => normalizeBdQuiz(q, dStr)));
+      if (Array.isArray(p.questions)) incomingQs.push(...p.questions.map(q => normalizeBdQuiz(q, dStr)));
+      if (Array.isArray(p.briefings)) incomingBrfs.push(...p.briefings.map(b => normalizeBdBriefing(b, dStr)));
+      if (Array.isArray(p.transcriptions)) incomingCpys.push(...p.transcriptions.map(t => normalizeBdCopying(t, dStr)));
+    });
+  }
+  if (incomingQs.length) {
+    QUESTIONS = mergeById(QUESTIONS, incomingQs);
     qUpdated = true;
   }
   if (data.content && typeof data.content === 'object') {
-    cUpdated = applyContentPayload(data.content);
+    if (applyContentPayload(data.content)) cUpdated = true;
+  }
+  if (incomingBrfs.length) {
+    DAEJEON_BRIEFINGS = mergeById(DAEJEON_BRIEFINGS, incomingBrfs);
+    cUpdated = true;
+  }
+  if (incomingCpys.length) {
+    COPYING_TEXTS = mergeById(COPYING_TEXTS, incomingCpys);
+    cUpdated = true;
   }
   if (data.dailyPack && typeof data.dailyPack === 'object') {
     try { localStorage.setItem(SASEUM_REMOTE_PACK_KEY, JSON.stringify(data.dailyPack)); } catch(e) {}
@@ -1994,7 +2065,7 @@ async function fetchFromDriveSync(url) {
     saveSaseumMailBox(box);
   }
   if (qUpdated || cUpdated) {
-    await saveDriveOfflineCache(qUpdated ? QUESTIONS : null, cUpdated ? data.content : null);
+    await saveDriveOfflineCache(qUpdated ? QUESTIONS : null, cUpdated ? { briefings: DAEJEON_BRIEFINGS, essays: ESSAY_TOPICS, copyings: COPYING_TEXTS } : null);
     const nowStr = new Date().toLocaleString('ko-KR', { hour12: false });
     try {
       localStorage.setItem(DRIVE_SYNC_META_KEY, JSON.stringify({
@@ -2512,28 +2583,22 @@ updateDriveBtnBadge();
   const driveUrl = getDriveSyncUrl();
   let qLoaded = false;
 
+  const [qRes, cRes] = await Promise.allSettled([
+    fetch('./db/questions_bd.json?t=' + bust, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
+    fetch('./db/content_bd.json?t=' + bust, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  ]);
+  if (qRes.status === 'fulfilled' && Array.isArray(qRes.value) && qRes.value.length) {
+    QUESTIONS = mergeById(QUESTIONS, qRes.value);
+    qLoaded = true;
+  }
+  if (cRes.status === 'fulfilled' && cRes.value) {
+    applyContentPayload(cRes.value);
+  }
   if (driveUrl) {
     const cached = await loadDriveOfflineCache();
-    if (cached.qLoaded) {
-      qLoaded = true;
-      render();
-    }
+    if (cached.qLoaded) qLoaded = true;
   }
-
-  if (!qLoaded) {
-    const [qRes, cRes] = await Promise.allSettled([
-      fetch('./db/questions_bd.json?t=' + bust, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
-      fetch('./db/content_bd.json?t=' + bust, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-    ]);
-    if (qRes.status === 'fulfilled' && Array.isArray(qRes.value) && qRes.value.length) {
-      QUESTIONS = qRes.value;
-      qLoaded = true;
-    }
-    if (cRes.status === 'fulfilled' && cRes.value) {
-      applyContentPayload(cRes.value);
-    }
-    render();
-  }
+  render();
 
   if (driveUrl) {
     try {
@@ -2548,7 +2613,7 @@ updateDriveBtnBadge();
   }
 
   if (qLoaded) {
-    showToast(`🦌 전투사슴 v2.1.9 · ${QUESTIONS.length}제 + 논술 ${ESSAY_TOPICS.length}선 + 브리핑 ${DAEJEON_BRIEFINGS.length}건 + 필사 ${COPYING_TEXTS.length}편 로드 완료!`);
+    showToast(`🦌 전투사슴 v2.2.0 · ${QUESTIONS.length}제 + 논술 ${ESSAY_TOPICS.length}선 + 브리핑 ${DAEJEON_BRIEFINGS.length}건 + 필사 ${COPYING_TEXTS.length}편 로드 완료!`);
   } else {
     showToast('⚠️ db/questions_bd.json 로드 실패 — 네트워크 또는 파일 경로를 확인하세요.');
   }
