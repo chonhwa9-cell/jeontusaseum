@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="전투사슴" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-  <title>🦌 전투사슴 — 대전시 본청 전입시험 통합 PWA v2.2.0</title>
+  <title>🦌 전투사슴 — 대전시 본청 전입시험 통합 PWA v2.2.2</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap');
@@ -72,6 +72,20 @@
       .bdp-copy-lines { border-bottom: 1px solid #94a3b8; height: 28px; margin-bottom: 4px; }
       .bdp-grid-2col .bdp-scratch { display: none; }
     }
+  
+    /* iPad Apple Pencil & Selection Lock */
+    .choice-btn, .grade-btn, .drill-choice-btn {
+      -webkit-user-select: none !important;
+      user-select: none !important;
+      -webkit-touch-callout: none !important;
+      touch-action: manipulation !important;
+    }
+    .choice-btn *, .grade-btn *, .drill-choice-btn * {
+      pointer-events: none !important;
+      -webkit-user-select: none !important;
+      user-select: none !important;
+    }
+
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -137,7 +151,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-base sm:text-lg font-extrabold tracking-tight">전투사슴</h1>
-            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-400/30">v2.2.0 대전시 전입</span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-400/30">v2.2.2 펜잠금해제·설정저장</span>
           </div>
           <p class="text-[11px] text-emerald-200/80 hidden sm:block">NCS 적성 · 대전시 정책논술 · 2027 대전시정 전문가 · 타이핑/손글씨 필사</p>
         </div>
@@ -249,7 +263,7 @@
   </div>
 
   <footer class="bg-white border-t border-slate-200 py-3 px-4 text-center text-xs text-slate-500">
-    🦌 전투사슴 v2.2.0 · 대전광역시 본청 전입시험 전용 (자동 PIN락 · 패드 필기 · 3모드 인쇄 · 누적오답 영구보존)
+    🦌 전투사슴 v2.2.1 · 대전광역시 본청 전입시험 전용 (자동 PIN락 · 패드 필기 · 3모드 인쇄 · 누적오답 영구보존)
   </footer>
 
 <script>
@@ -1319,10 +1333,22 @@ const INK_PRESETS = {
     }
 
 let activePen = 'red';
-let penOnlyMode = true;
+const BD_INK_PEN_ONLY_KEY = 'battledeer_ink_pen_only';
+let penOnlyMode = (function(){ try { const v = localStorage.getItem(BD_INK_PEN_ONLY_KEY); return v === null ? true : v === '1'; } catch(e){ return true; } })();
 let copyPenColor = '#0f172a';
 function loadInk(key) { try { return JSON.parse(localStorage.getItem(key) || '{}'); } catch(e) { return {}; } }
-function saveInk(key, m) { try { localStorage.setItem(key, JSON.stringify(m)); } catch(e) {} }
+const _bdInkMem = {}; let _bdInkTimer = 0;
+function _flushBdInk() {
+  if (_bdInkTimer) { clearTimeout(_bdInkTimer); _bdInkTimer = 0; }
+  Object.keys(_bdInkMem).forEach(k => { try { localStorage.setItem(k, JSON.stringify(_bdInkMem[k])); } catch(e) {} });
+}
+window.addEventListener('pagehide', _flushBdInk);
+document.addEventListener('visibilitychange', () => { if (document.hidden) _flushBdInk(); });
+function saveInk(key, m) {
+  _bdInkMem[key] = m;
+  if (_bdInkTimer) clearTimeout(_bdInkTimer);
+  _bdInkTimer = setTimeout(_flushBdInk, 450);
+}
 
 function drawStrokes(canvas, strokes) {
   const { w, h, dpr } = ensureInkCanvasSize(canvas);
@@ -1375,7 +1401,7 @@ function bindInkCanvases() {
       if (on) drawStrokes(canvas, strokes);
     }
     btn.onclick = () => setOn(!wrap.classList.contains('ink-active'));
-    if (penBtn) penBtn.onclick = () => { penOnlyMode = !penOnlyMode; syncPenOnlyUI(); showToast(penOnlyMode ? '🖐️ 펜전용 ON (손가락 스크롤 가능)' : '🖐️ 펜전용 OFF (손가락 필기 가능)'); };
+    if (penBtn) penBtn.onclick = () => { penOnlyMode = !penOnlyMode; try { localStorage.setItem(BD_INK_PEN_ONLY_KEY, penOnlyMode ? '1' : '0'); } catch(e){} syncPenOnlyUI(); showToast(penOnlyMode ? '🖐️ 펜전용 ON (손가락 스크롤 가능)' : '🖐️ 펜전용 OFF (손가락 필기 가능)'); };
     bar.querySelector(`[data-ink-done="${qid}"]`).onclick = () => setOn(false);
     bar.querySelector(`[data-ink-undo="${qid}"]`).onclick = () => {
       strokes.pop(); const m = loadInk(INK_KEY); if (strokes.length) m[qid]=strokes; else delete m[qid]; saveInk(INK_KEY, m); drawStrokes(canvas, strokes);
@@ -1430,12 +1456,14 @@ function bindInkCanvases() {
       }
     };
     wrap.addEventListener('pointerdown', ev => {
+      if (ev.target && ev.target.closest && ev.target.closest('button, a, input, select, textarea, label')) return;
       if (ev.pointerType === 'pen' && !wrap.classList.contains('ink-active')) {
         setOn(true);
         startDraw(ev);
       }
     }, { passive: false });
     const guardStylus = (ev) => {
+      if (ev.target && ev.target.closest && ev.target.closest('button, a, input, select, textarea, label')) return;
       const touches = ev.touches || [];
       let hasStylus = false;
       for (let i = 0; i < touches.length; i++) {
@@ -1498,7 +1526,7 @@ function bindInkCanvases() {
       drawStrokes(canvas, strokes);
       const m = loadInk(INK_KEY); if (strokes.length) m[qid] = strokes; else delete m[qid]; saveInk(INK_KEY, m);
     };
-    canvas.onpointerup = end; canvas.onpointercancel = end;
+    canvas.onpointerup = end; canvas.onpointercancel = end; canvas.onlostpointercapture = end;
   });
 
   // Hand copying pad
@@ -1585,7 +1613,7 @@ function bindInkCanvases() {
       drawStrokes(pad, strokes);
       const m = loadInk(COPY_INK_KEY); m[cid] = strokes; saveInk(COPY_INK_KEY, m);
     };
-    pad.onpointerup = end; pad.onpointercancel = end;
+    pad.onpointerup = end; pad.onpointercancel = end; pad.onlostpointercapture = end;
     document.getElementById('copyPadUndoBtn').onclick = () => { strokes.pop(); const m=loadInk(COPY_INK_KEY); m[cid]=strokes; saveInk(COPY_INK_KEY, m); drawStrokes(pad, strokes); };
     document.getElementById('copyPadClearBtn').onclick = () => { strokes=[]; const m=loadInk(COPY_INK_KEY); delete m[cid]; saveInk(COPY_INK_KEY, m); drawStrokes(pad, strokes); };
     const poBtn = document.getElementById('copyPadPenOnlyBtn');
@@ -2332,6 +2360,10 @@ document.getElementById('appMain').addEventListener('click', e => {
   const cb = e.target.closest('.choice-btn');
   if (cb) {
     const qid = cb.dataset.qid, cidx = Number(cb.dataset.cidx);
+    if (e.isTrusted && window.__saseumLastChoiceTap) {
+      const tk = qid + '::' + cidx;
+      if (window.__saseumLastChoiceTap.key === tk && (Date.now() - window.__saseumLastChoiceTap.ts) < 500) return;
+    }
     const q = QUESTIONS.find(x => x.id === qid); if (!q) return;
     const first = state.answers[qid] === undefined;
     state.answers[qid] = cidx;
@@ -2340,7 +2372,9 @@ document.getElementById('appMain').addEventListener('click', e => {
       const p = state.wrongIds[qid] || { count: 0, resolved: false };
       state.wrongIds[qid] = { count: p.count + 1, resolved: false };
     }
-    saveState(); render(); return;
+    saveState();
+    try { if (window.__kkPushUnifiedLog) window.__kkPushUnifiedLog('auto_progress', q, LAST_ACTIVE_QS, false); } catch (err) {}
+    render(); return;
   }
 
   const gb = e.target.closest('.grade-btn');
@@ -2355,6 +2389,7 @@ document.getElementById('appMain').addEventListener('click', e => {
         }
       });
       saveState();
+      try { if (window.__kkPushUnifiedLog) window.__kkPushUnifiedLog('grade_submit', LAST_ACTIVE_QS[0] || null, LAST_ACTIVE_QS, true); } catch (err) {}
     }
     render(); return;
   }
@@ -2613,7 +2648,7 @@ updateDriveBtnBadge();
   }
 
   if (qLoaded) {
-    showToast(`🦌 전투사슴 v2.2.0 · ${QUESTIONS.length}제 + 논술 ${ESSAY_TOPICS.length}선 + 브리핑 ${DAEJEON_BRIEFINGS.length}건 + 필사 ${COPYING_TEXTS.length}편 로드 완료!`);
+    showToast(`🦌 전투사슴 v2.2.1 · ${QUESTIONS.length}제 + 논술 ${ESSAY_TOPICS.length}선 + 브리핑 ${DAEJEON_BRIEFINGS.length}건 + 필사 ${COPYING_TEXTS.length}편 로드 완료!`);
   } else {
     showToast('⚠️ db/questions_bd.json 로드 실패 — 네트워크 또는 파일 경로를 확인하세요.');
   }
@@ -2622,5 +2657,236 @@ updateDriveBtnBadge();
 loadState();
 render();
 </script>
+
+<script>
+// ===================== 통합 학습로그 DB(v3.gs) 자동 동기화 + 소요시간 자동계측 + 펜슬 탭 보강 =====================
+(function initKkUnifiedSyncAndPencil() {
+  const LOG_URL = "https://script.google.com/macros/s/AKfycbxMDwE-vdHIyNIB3Ij-eteWJlcvXzWM83cdYo1Cx-Y1jcQdk_bf9oNgIyyNwWHhR0SG/exec";
+  const APP_NAME = "전투사슴";
+  const USER_NAME = "사슴";
+  const CLOCK_KEY = "saseum_auto_elapsed_v1";
+  const MAX_IDLE_MS = 15 * 60 * 1000;
+  const MAX_TOTAL_SEC = 180 * 60;
+  const SUB_LABELS = { comm: 'NCS 의사소통', num: 'NCS 수리능력', prob: 'NCS 문제해결', res: 'NCS 자원관리', org: 'NCS 조직이해' };
+
+  // 1) 자동 소요시간 계측 엔진
+  window.__kkSessionClock = (function() {
+    function loadAll() {
+      try { return JSON.parse(localStorage.getItem(CLOCK_KEY) || "{}") || {}; }
+      catch (e) { return {}; }
+    }
+    function saveAll(obj) {
+      try {
+        const keys = Object.keys(obj);
+        if (keys.length > 100) {
+          keys.sort((a, b) => (obj[a].lastActiveAt || 0) - (obj[b].lastActiveAt || 0));
+          keys.slice(0, keys.length - 80).forEach(k => delete obj[k]);
+        }
+        localStorage.setItem(CLOCK_KEY, JSON.stringify(obj));
+      } catch (e) {}
+    }
+    function touch(scopeKey) {
+      try {
+        const k = String(scopeKey || "default");
+        const now = Date.now();
+        const all = loadAll();
+        let rec = all[k];
+        if (!rec) {
+          rec = { startedAt: now, lastActiveAt: now, accumMs: 0 };
+        } else {
+          const delta = now - (rec.lastActiveAt || now);
+          if (delta > 0 && delta <= MAX_IDLE_MS) rec.accumMs = (rec.accumMs || 0) + delta;
+          rec.lastActiveAt = now;
+        }
+        all[k] = rec;
+        saveAll(all);
+      } catch (e) {}
+    }
+    function getElapsedSec(scopeKey) {
+      try {
+        const k = String(scopeKey || "default");
+        const now = Date.now();
+        const all = loadAll();
+        const rec = all[k];
+        if (!rec) return 0;
+        let ms = rec.accumMs || 0;
+        const tail = now - (rec.lastActiveAt || now);
+        if (tail > 0 && tail <= MAX_IDLE_MS) ms += tail;
+        const wallSec = Math.max(0, Math.floor((now - (rec.startedAt || now)) / 1000));
+        const activeSec = Math.max(0, Math.floor(ms / 1000));
+        return Math.min(MAX_TOTAL_SEC, Math.max(activeSec, Math.min(wallSec, Math.floor(MAX_IDLE_MS / 1000))));
+      } catch (e) { return 0; }
+    }
+    return { touch, getElapsedSec };
+  })();
+
+  function resolveSubject(q) {
+    if (!q) return (typeof state !== "undefined" && state.tab) ? String(state.tab) : APP_NAME;
+    if (q.sub && SUB_LABELS[q.sub]) return SUB_LABELS[q.sub];
+    if (q.subject) return String(q.subject);
+    if (q.area === "daejeon") return "대전시정";
+    if (q.area === "ncs") return "NCS";
+    if (q.area === "psat") return "PSAT";
+    return String(q.lvLabel || q.area || (typeof state !== "undefined" ? state.tab : APP_NAME));
+  }
+
+  function resolveTheme(q) {
+    if (!q) return "전체";
+    return String(q.theme || q.pattern || q.lvLabel || q.sub || "전체").slice(0, 80);
+  }
+
+  function buildPayload(eventType, refQ, scopeQList) {
+    try {
+      const allQs = (typeof QUESTIONS !== "undefined" && Array.isArray(QUESTIONS)) ? QUESTIONS : [];
+      const ansMap = (typeof state !== "undefined" && state.answers) ? state.answers : {};
+      let pool = Array.isArray(scopeQList) && scopeQList.length ? scopeQList : null;
+      if (!pool && refQ) {
+        pool = allQs.filter(x => x && ((refQ.sub && x.sub === refQ.sub) || (!refQ.sub && x.area === refQ.area)));
+      }
+      if (!pool || !pool.length) pool = allQs;
+
+      let total = 0, correct = 0;
+      const wrongIds = [];
+      pool.forEach(q => {
+        if (!q || ansMap[q.id] === undefined) return;
+        total += 1;
+        if (ansMap[q.id] === q.answer) correct += 1;
+        else wrongIds.push(q.id);
+      });
+      if (total === 0) return null;
+
+      const sampleQ = refQ || pool.find(q => ansMap[q.id] !== undefined) || pool[0];
+      const subject = resolveSubject(sampleQ);
+      const theme = resolveTheme(sampleQ);
+      const scopeKey = subject + "::" + theme;
+
+      const mechSec = 0;
+      const clockSec = window.__kkSessionClock ? window.__kkSessionClock.getElapsedSec(scopeKey) : 0;
+      const fallbackSec = window.__kkSessionClock ? window.__kkSessionClock.getElapsedSec(subject) : 0;
+      const rawSec = Math.max(mechSec || 0, clockSec || 0, fallbackSec || 0);
+      const elapsedMin = rawSec > 0 ? Math.max(0.1, Math.round((rawSec / 60) * 10) / 10) : 0;
+
+      return {
+        app: APP_NAME,
+        user: USER_NAME,
+        eventType: eventType || "auto_progress",
+        subject: subject,
+        theme: theme,
+        mode: (typeof state !== "undefined" && state.answerMode) ? state.answerMode : "instant",
+        total: total,
+        correct: correct,
+        score: Math.round((correct / total) * 100),
+        elapsedMin: elapsedMin,
+        wrongIds: wrongIds.slice(0, 60),
+        weakCount: wrongIds.length,
+        weakWords: []
+      };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  let syncTimer = null;
+  let pendingArgs = null;
+  let lastDigest = "";
+
+  function sendPayload(payload, useBeacon) {
+    if (!payload) return;
+    try {
+      const digest = JSON.stringify([payload.eventType, payload.subject, payload.theme, payload.total, payload.correct, payload.wrongIds.join(",")]);
+      if (payload.eventType === "auto_progress" && digest === lastDigest) return;
+      lastDigest = digest;
+      const bodyStr = JSON.stringify(payload);
+      if (useBeacon && navigator.sendBeacon) {
+        const blob = new Blob([bodyStr], { type: "text/plain;charset=utf-8" });
+        navigator.sendBeacon(LOG_URL, blob);
+        return;
+      }
+      fetch(LOG_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: bodyStr
+      }).catch(() => {});
+    } catch (e) {}
+  }
+
+  window.__kkPushUnifiedLog = function(eventType, refQ, scopeQList, immediate) {
+    try {
+      if (refQ && window.__kkSessionClock) {
+        const sub = resolveSubject(refQ);
+        const th = resolveTheme(refQ);
+        window.__kkSessionClock.touch(sub);
+        window.__kkSessionClock.touch(sub + "::" + th);
+      }
+      pendingArgs = { eventType, refQ, scopeQList };
+      clearTimeout(syncTimer);
+      if (immediate) {
+        const p = buildPayload(eventType, refQ, scopeQList);
+        pendingArgs = null;
+        sendPayload(p, false);
+      } else {
+        syncTimer = setTimeout(() => {
+          if (!pendingArgs) return;
+          const args = pendingArgs;
+          pendingArgs = null;
+          sendPayload(buildPayload(args.eventType, args.refQ, args.scopeQList), false);
+        }, 6000);
+      }
+    } catch (e) {}
+  };
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden" && pendingArgs) {
+      clearTimeout(syncTimer);
+      const args = pendingArgs;
+      pendingArgs = null;
+      sendPayload(buildPayload(args.eventType, args.refQ, args.scopeQList), true);
+    }
+  });
+  window.addEventListener("pagehide", () => {
+    if (pendingArgs) {
+      clearTimeout(syncTimer);
+      const args = pendingArgs;
+      pendingArgs = null;
+      sendPayload(buildPayload(args.eventType, args.refQ, args.scopeQList), true);
+    }
+  });
+
+  // 2) iPad Apple Pencil pointerup 즉시 채점 + 500ms 중복 방지 락
+  const appMain = document.getElementById("appMain");
+  if (appMain && !appMain.__kkPencilTapBound) {
+    appMain.__kkPencilTapBound = true;
+    let downX = 0, downY = 0;
+    window.__saseumLastChoiceTap = { key: "", ts: 0 };
+
+    appMain.addEventListener("pointerdown", (e) => {
+      downX = e.clientX || 0;
+      downY = e.clientY || 0;
+      try {
+        if (window.__kkSessionClock && typeof state !== "undefined") {
+          window.__kkSessionClock.touch(String(state.tab || APP_NAME));
+        }
+      } catch (err) {}
+    }, { passive: true });
+
+    appMain.addEventListener("pointerup", (e) => {
+      const cb = e.target && e.target.closest ? e.target.closest(".choice-btn") : null;
+      if (!cb) return;
+      const dx = Math.abs((e.clientX || 0) - downX);
+      const dy = Math.abs((e.clientY || 0) - downY);
+      if (dx > 18 || dy > 18) return;
+      const qid = cb.dataset.qid;
+      const cidx = cb.dataset.cidx;
+      const tapKey = qid + "::" + cidx;
+      const now = Date.now();
+      if (window.__saseumLastChoiceTap.key === tapKey && (now - window.__saseumLastChoiceTap.ts) < 500) return;
+      window.__saseumLastChoiceTap = { key: tapKey, ts: now };
+      cb.click();
+    });
+  }
+})();
+</script>
+
 </body>
 </html>
